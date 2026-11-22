@@ -358,7 +358,7 @@ nav .hint{font-size:12.5px !important}
     </div></section>
 
     <section class="view" id="v-risk"><div class="pad mgrwrap">
-      <div class="vh"><h2>Lending Account Manager</h2><p>Aave V3 on Ethereum, Arbitrum, Base, Optimism and Avalanche, plus Morpho, Kamino and Jupiter Lend further down the page. Read-only: paste public addresses only, never a seed phrase or private key.</p></div>
+      <div class="vh"><h2>Lending Account Manager</h2><p>Aave V3 on Ethereum, Arbitrum, Base, Optimism and Avalanche, plus Morpho, Euler, Kamino and Jupiter Lend further down the page. Read-only: paste public addresses only, never a seed phrase or private key.</p></div>
       
 
   <section class="panel">
@@ -380,15 +380,15 @@ nav .hint{font-size:12.5px !important}
   </section>
 
   <section class="panel" id="lmPanel">
-    <h2>More lending accounts <span class="note" style="font-weight:400">Morpho · Kamino · Jupiter Lend · Fluid</span></h2>
+    <h2>More lending accounts <span class="note" style="font-weight:400">Morpho · Euler · Kamino · Jupiter Lend · Fluid</span></h2>
     <p class="note" style="margin-top:0">Read-only, like the Aave watcher above. Paste a <b>public</b> address only, never a seed phrase or private key. Each one is checked every 90 seconds while this page is open, and you get an alert if its health factor drops below your floor.</p>
     <div class="row">
       <label>Protocol
-        <select id="lmProto"><option value="morpho">Morpho</option><option value="kamino">Kamino Finance (Solana)</option><option value="jup">Jupiter Lend (Solana)</option><option value="fluid">Fluid</option></select>
+        <select id="lmProto"><option value="morpho">Morpho</option><option value="euler">Euler</option><option value="kamino">Kamino Finance (Solana)</option><option value="jup">Jupiter Lend (Solana)</option><option value="fluid">Fluid</option></select>
       </label>
       <label>Name<input id="lmLabel" placeholder="e.g. Morpho ETH loan"></label>
       <label id="lmNetW">Network<select id="lmNet"></select></label>
-      <label>Address<input id="lmAddr" class="wide" placeholder="0x… wallet (Morpho) or Solana wallet (Kamino, Jupiter)"></label>
+      <label>Address<input id="lmAddr" class="wide" placeholder="0x… wallet (Morpho, Euler) or Solana wallet (Kamino, Jupiter)"></label>
       <button class="gold" id="lmAdd">Add</button>
     </div>
     <div class="row" id="lmExtraK" style="display:none"><label>Extra Kamino market addresses (optional, comma separated)<input id="lmMkts" class="wide" placeholder="The main market is always checked. Paste others here."></label></div>
@@ -474,6 +474,7 @@ nav .hint{font-size:12.5px !important}
         <li><b>Secure the floor.</b> It asks what your health factor would be if the market fell by the assumed move. If that is under your floor, it works out how much volatile collateral to swap into stablecoin to hold the floor.</li>
         <li><b>Add ETH.</b> When your health factor is 15% above your reference, it works out how much stablecoin collateral you could swap into ETH and still hold the floor through that same market move.</li>
         <li><b>Debt swap.</b> A debt swap turns part of your stablecoin borrow into a borrow of BTC, ETH, AVAX, ARB or OP, depending on the network. Your debt balance then moves with that coin's price. If it falls, you owe less (like a short). If it rises, you owe more and your health factor falls. The manager says it seems to be the best time when a coin has lost both the weekly and the monthly 20 EMA, and only lists coins that Aave lets you borrow on that network.</li>
+        <li><b>Euler.</b> Euler lets you swap both collateral and debt from its borrow screen, so the same playbook (collateral into stablecoin to hold the floor, debt swaps) applies to Euler loans. Euler accounts in the list below get a short note on each row, and your question to the Lending Manager includes them.</li>
         <li><b>Exit.</b> If you already owe a volatile coin and it climbs back above its weekly 20 EMA, it suggests swapping that debt back to stablecoin.</li>
         <li>New signals also trigger your alerts (email, phone push, Discord, Telegram) once, when they first appear.</li>
       </ul>
@@ -643,7 +644,7 @@ const TOOLS=[
  {id:'putspread',n:'Put Spread Calculator',g:'Build',d:'Payoff, break-even and max profit/loss for a long put spread.',page:'put-spread-bwsddp.html',nokey:1,kw:'put spread payoff calculator options hedge derive bear'},
  {id:'derivesim',n:'Derive Trade Simulator',g:'Build',d:'Model any Derive options or perp trade and see the outcome.',page:'derive-simulator-bwsddp.html',nokey:1,kw:'derive options simulator black scholes strategy straddle condor collar perp'},
  {id:'desk',n:'Overview',g:'Desk',d:'Prices, your positions, pegs, news and X in one screen.',kw:'home dashboard summary start'},
- {id:'risk',n:'Lending Account Manager',g:'Risk',d:'Health factor and liquidation risk for Aave, Instadapp, Morpho, Kamino and Jupiter Lend, plus the AI Manager.',kw:'morpho fluid kamino jupiter jup lend lending aave health factor liquidation instadapp margin call ai manager debt swap collateral'},
+ {id:'risk',n:'Lending Account Manager',g:'Risk',d:'Health factor and liquidation risk for Aave, Instadapp, Morpho, Euler, Kamino and Jupiter Lend, plus the AI Manager.',kw:'euler morpho fluid kamino jupiter jup lend lending aave health factor liquidation instadapp margin call ai manager debt swap collateral'},
  {id:'port',n:'Portfolio Simulator',g:'Risk',d:'Project your holdings and Aave accounts to a future date under price moves you choose.',kw:'portfolio simulator scenario projection what if calendar price swing holdings net worth'},
  {id:'pegs',n:'Stablecoin Pegs',g:'Risk',d:'Watch USDT, USDC, DAI and others for a slip off $1.',kw:'depeg usdt usdc dai stable peg'},
  {id:'ind',n:'Indicators',g:'Alerts',d:'Health factor, EMA crosses, divergences and liquidations, with your own tokens.',kw:'alerts indicators ema 20 50 100 200 divergence rsi liquidations perps top 100 add token contract ticker health factor 1.02'},
@@ -2288,10 +2289,12 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 function usd(n){if(n==null||isNaN(n))return '—';var a=Math.abs(n);return (n<0?'-':'')+'$'+(a>=1e6?(a/1e6).toFixed(2)+'M':a>=1e3?(a/1e3).toFixed(1)+'K':a.toFixed(2))}
 function num(x){var n=parseFloat(x);return isNaN(n)?null:n}
 var KAMINO_MAIN='7u3HeHxYDLhnCoErrtycNokbQYbWGzLs6JSDqGAv5PfF';
-var NETS={morpho:[['1','Ethereum'],['8453','Base'],['42161','Arbitrum'],['10','Optimism'],['137','Polygon']],
+var EUL=[['1','Ethereum'],['8453','Base'],['42161','Arbitrum'],['43114','Avalanche'],['56','BNB Chain'],['146','Sonic'],['130','Unichain'],['999','HyperEVM'],['143','Monad']];
+var NETS={euler:[['all','All main networks']].concat(EUL),morpho:[['1','Ethereum'],['8453','Base'],['42161','Arbitrum'],['10','Optimism'],['137','Polygon']],
   kamino:[['sol','Solana']],jup:[['sol','Solana']],fluid:[['1','Ethereum'],['8453','Base'],['42161','Arbitrum'],['137','Polygon']]};
-var NAMES={morpho:'Morpho',kamino:'Kamino',jup:'Jupiter Lend',fluid:'Fluid'};
+var NAMES={morpho:'Morpho',euler:'Euler',kamino:'Kamino',jup:'Jupiter Lend',fluid:'Fluid'};
 var HELP={
+ euler:'Euler: paste the wallet address that owns the loan. Euler keeps each loan in its own sub-account, and all of them are found from your wallet address. Pick one network or all the main ones. Euler lets you swap both collateral and debt from its borrow screen.',
  morpho:'Morpho: paste the wallet address that owns the loan and pick its network. Add one entry per network.',
  kamino:'Kamino: paste your Solana wallet address. The main Kamino market is checked automatically.',
  jup:'Jupiter Lend: paste your Solana wallet address and save a free Jupiter API key (Jupiter requires one). The health number for Jupiter is an estimate.',
@@ -2323,6 +2326,9 @@ function drawOut(){
   var h='';
   if(rows.length){h+='<div style="overflow:auto"><table class="lmT" style="width:100%;border-collapse:collapse;margin-top:12px;font-size:14px"><thead><tr><th align="left">Account</th><th align="left">Market</th><th align="right">Supplied</th><th align="right">Borrowed</th><th align="right">Health</th><th align="left">Note</th></tr></thead><tbody>'+rows.map(function(x){var p=x.p;
     return '<tr style="border-top:1px solid var(--line,#1f2a4a)"><td style="padding:8px 6px 8px 0"><b>'+esc(x.a.label||NAMES[x.a.p])+'</b><br><span class="note">'+NAMES[x.a.p]+'</span></td><td>'+esc(p.market||'—')+'</td><td align="right">'+usd(p.sup)+'</td><td align="right">'+usd(p.bor)+'</td><td align="right">'+hfChip(p.hf,f)+'</td><td class="note">'+esc(p.note||'')+'</td></tr>'}).join('')+'</tbody></table></div><p class="note">Your alert floor is <b>'+f.toFixed(2)+'</b> (set in the Aave section). Below 1.00 a position can be liquidated.</p>'}
+  var eu=rows.filter(function(x){return x.a.p==='euler'&&x.p.bor>0});
+  if(eu.length){var low=eu.filter(function(x){return x.p.hf!=null&&x.p.hf<f+0.25}).length;
+    h+='<div class="note" style="margin-top:10px"><b>Euler:</b> '+(low?'<b style="color:#e5a93c">'+low+' loan'+(low===1?' is':'s are')+' close to your floor.</b> Swapping some collateral into a stablecoin, or repaying some debt, raises the health factor. ':'')+'Euler lets you swap both your collateral and your debt from its borrow screen, so your collateral-swap and debt-swap plays work there too. <a href="https://app.euler.finance/portfolio" target="_blank" rel="noopener">Open Euler ↗</a></div>'}
   fl.forEach(function(a){h+='<div class="note" style="margin-top:10px">Fluid · '+esc(a.label||'')+': check this one on <a href="https://fluid.io" target="_blank" rel="noopener">fluid.io ↗</a> (cannot be read here yet).</div>'});
   if(!rows.length&&!fl.length&&L.accts.length){var any=L.accts.some(function(a){return RES[id(a)]&&RES[id(a)].loading});h+='<div class="empty">'+(any?'Checking…':'No open lending positions found for these addresses.')+'</div>'}
   $('lmOut').innerHTML=h;
@@ -2344,6 +2350,34 @@ function morpho(a){
       if(!(bor>0)&&!(col>0)&&hf==null)return null;
       return {market:(mk.collateralAsset?mk.collateralAsset.symbol:'?')+' / '+(mk.loanAsset?mk.loanAsset.symbol:'?'),sup:col,bor:bor,hf:bor>0?hf:null,note:bor>0?'':'no debt'}}).filter(Boolean);
   });
+}
+/* ---- Euler (v2, public data API) ---- */
+function eulerSym(x){if(!x)return '';if(typeof x==='string')return (x.indexOf('0x')===0&&x.length>20)?'':x;
+  if(x.symbol)return x.symbol;if(x.asset&&x.asset.symbol)return x.asset.symbol;if(x.token&&x.token.symbol)return x.token.symbol;if(x.vault&&x.vault.asset&&x.vault.asset.symbol)return x.vault.asset.symbol;return ''}
+function eulerOne(a,chain){
+  return getJ('https://v3.euler.finance/v3/accounts/'+a.addr.toLowerCase()+'/portfolio?chainId='+chain,{},20000).then(function(j){
+    var d=j&&j.data?j.data:j,pf=(d&&d.portfolio)||{},out=[],owner=String((d&&d.owner)||a.addr).toLowerCase();
+    var cn=(EUL.filter(function(n){return n[0]===String(chain)})[0]||[0,'chain '+chain])[1];
+    (pf.borrows||[]).forEach(function(b){
+      var liab=num(b.liabilityValueUsd),col=num(b.totalCollateralValueUsd),hf=num(b.healthFactor);
+      if(hf==null){var lv=num(b.liabilityValueLiquidation),cv=num(b.collateralValueLiquidation);if(lv>0&&cv!=null)hf=cv/lv}
+      if(hf!=null&&hf>1e6)hf=hf/1e18;
+      var cs=[];(Array.isArray(b.collaterals)?b.collaterals:(b.collateral?[b.collateral]:[])).forEach(function(c){var s=eulerSym(c);if(s&&cs.indexOf(s)<0)cs.push(s)});
+      var bs=eulerSym(b.borrow)||eulerSym(b.borrowVault);
+      var idx='';try{var sa=String(b.subAccount||'').toLowerCase();if(/^0x[0-9a-f]{40}$/.test(sa)){idx=' · acct #'+((parseInt(sa.slice(-2),16)^parseInt(owner.slice(-2),16))&255)}}catch(e){}
+      if(!(liab>0)&&!(col>0))return;
+      out.push({market:(cs.join('+')||'collateral')+' / '+(bs||'debt'),sup:col,bor:liab,hf:liab>0?hf:null,
+        note:cn+idx+(liab>0?'':' · no debt'),swap:1,chain:chain})});
+    if(!out.length){var sv=0;(pf.savings||[]).forEach(function(x){sv+=num(x.suppliedValueUsd)||0});if(sv>0)out.push({market:'Savings only',sup:sv,bor:0,hf:null,note:cn+' · no borrow'})}
+    return out;
+  });
+}
+function euler(a){
+  if(!/^0x[0-9a-fA-F]{40}$/.test(a.addr))return Promise.reject(new Error('Not a valid 0x address'));
+  var chains=a.net==='all'?EUL.slice(1,6).map(function(n){return n[0]}):[a.net];
+  var res=[],errs=0,lastE=null,p=Promise.resolve();
+  chains.forEach(function(c,i){p=p.then(function(){return new Promise(function(r){setTimeout(r,i?350:0)})}).then(function(){return eulerOne(a,c)}).then(function(o){res=res.concat(o)},function(e){errs++;lastE=e})});
+  return p.then(function(){if(errs===chains.length&&lastE)throw lastE;return res});
 }
 /* ---- Kamino ---- */
 function kamino(a){
@@ -2386,7 +2420,7 @@ function jup(a){
       return {market:(st.symbol||'?')+' / '+(bt.symbol||'?'),sup:supU,bor:b>0?borU:0,hf:b>0?hf:null,note:note}});
   });
 }
-var RUN={morpho:morpho,kamino:kamino,jup:jup,fluid:function(){return Promise.resolve([])}};
+var RUN={morpho:morpho,euler:euler,kamino:kamino,jup:jup,fluid:function(){return Promise.resolve([])}};
 function checkAlerts(a,pos){
   var f=floorHF();
   pos.forEach(function(p){if(p.hf==null)return;var k=id(a)+'|'+p.market;
@@ -2533,7 +2567,7 @@ var ITEMS=[
  {id:'biz',n:'Business Bitcoin Time Machine',h:D+'#biz',g:'Business',lv:'b',d:'For merchants and business owners: what setting aside part of sales or profit into Bitcoin could have built.',kw:'business merchant owner shop store sales profit treasury small business bitcoin time machine'},
  {id:'moon',n:'Moon Desk',h:M,g:'Test',lv:'b',d:'Moon phases, zodiac and eclipses laid behind real price charts, with a back-test.',kw:'astrology zodiac eclipse planetarium lunar full new mercury'},
  {id:'wealth',n:'Accumulation Sim',h:D+'#wealth',g:'Test',lv:'b',d:'See how saving a little each week into BTC and ETH could grow over a year.',kw:'dca save stack feed the machine aave'},
- {id:'risk',n:'Lending Account Manager',h:D+'#risk',g:'Protect',lv:'m',d:'Watches the health factor on your loans (Aave, Morpho, Kamino, Jupiter Lend) so you can act before you are liquidated.',kw:'aave morpho fluid kamino jupiter lend health factor liquidation instadapp loan borrow margin'},
+ {id:'risk',n:'Lending Account Manager',h:D+'#risk',g:'Protect',lv:'m',d:'Watches the health factor on your loans (Aave, Morpho, Euler, Kamino, Jupiter Lend) so you can act before you are liquidated.',kw:'aave euler morpho fluid kamino jupiter lend health factor liquidation instadapp loan borrow margin'},
  {id:'ind',n:'Indicators & Alerts',h:D+'#ind',g:'Protect',lv:'m',d:'Alerts for health factor, EMA crosses, divergences and liquidations.',kw:'alerts ema rsi divergence telegram'},
  {id:'lp',n:'LP Scout',h:L,g:'Find',lv:'m',d:'Search liquidity pools on every chain, filter by size and yield, and simulate outcomes.',kw:'liquidity pool yield apr tvl farm uniswap'},
  {id:'lpm',n:'LP Manager',h:LM,g:'Protect',lv:'m',d:'Add your wallet to see every LP position, the prices where it leaves range, and a Hold / Rebalance / Close meter.',kw:'lp position manager range out of range rebalance impermanent loss uniswap aerodrome raydium orca meteora pancakeswap wallet hold close'},
