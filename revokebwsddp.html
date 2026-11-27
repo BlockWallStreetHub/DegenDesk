@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Degen Desk Owner Tool</title>
+<link rel="icon" type="image/png" href="degendesk-favicon.png">
+<style>
+:root{--bg:#070D1B;--card:#101B38;--line:#1F2D52;--tx:#E6ECFA;--mut:#8E9BC0;--cy:#35F0FF;--red:#FF5470;--grn:#3DDC97;--amb:#FFC857}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Arial,Helvetica,sans-serif;padding:24px}
+.wrap{max-width:760px;margin:0 auto}
+h1{color:var(--cy);font-size:24px;margin:0 0 4px}
+p.sub{color:var(--mut);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+label{display:block;color:var(--mut);font-size:13px;margin:10px 0 4px}
+input{width:100%;padding:11px 12px;border-radius:8px;border:1px solid var(--line);background:#0A1330;color:var(--tx);font-size:15px}
+input:focus{outline:2px solid var(--cy);border-color:transparent}
+.or{color:var(--mut);text-align:center;font-size:12px;margin:8px 0 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+button{padding:11px 18px;border-radius:8px;border:0;font-weight:bold;font-size:15px;cursor:pointer;color:#04101F}
+button:disabled{opacity:.5;cursor:wait}
+.b-look{background:var(--cy)}.b-rev{background:var(--red);color:#fff}.b-res{background:var(--grn)}
+#msg{margin-top:12px;min-height:20px}
+.err{color:var(--red)}.ok{color:var(--grn)}
+.m{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;background:#0A1330}
+.m b{font-family:Consolas,monospace;font-size:17px;letter-spacing:1px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:bold;margin-left:8px;color:#04101F}
+.active{background:var(--grn)}.revoked{background:var(--red);color:#fff}.expired{background:var(--amb)}.notused{background:var(--cy)}
+.kv{color:var(--mut);font-size:13px;margin-top:6px}.kv span{color:var(--tx)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Degen Desk Owner Tool</h1>
+  <p class="sub">Private. Look up a paid member, cut them off, or let them back in. A cut-off member is signed out of the Desk within about 2 minutes.</p>
+  <div class="card">
+    <label for="key">Admin key</label>
+    <input id="key" type="password" autocomplete="off" placeholder="The ADMIN_KEY you set in Cloudflare">
+    <label for="code">Member code</label>
+    <input id="code" type="text" autocomplete="off" placeholder="DD-XXXX-XXXX" style="text-transform:uppercase">
+    <div class="or">or</div>
+    <label for="email">Member email</label>
+    <input id="email" type="email" autocomplete="off" placeholder="name@example.com">
+    <div class="row">
+      <button class="b-look" id="look">Look up</button>
+      <button class="b-rev" id="rev">Revoke</button>
+      <button class="b-res" id="res">Restore</button>
+    </div>
+    <div id="msg"></div>
+    <div id="out"></div>
+  </div>
+  <p class="sub">Free and trial codes (DD26, CAMP and the Discord code) are not controlled here. Only paid member codes are.</p>
+</div>
+<script>
+var API='https://dd-pay.blockwallstreet638.workers.dev';
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmt(d){return d?new Date(d).toLocaleString():'-'}
+function render(ms){
+  $('out').innerHTML=ms.map(function(m){
+    var cls=m.status==='not used yet'?'notused':m.status;
+    return '<div class="m"><b>'+esc(m.code)+'</b><span class="pill '+cls+'">'+esc(m.status)+'</span>'+
+      '<div class="kv">Email: <span>'+esc(m.email||'-')+'</span> &nbsp; Name: <span>'+esc(m.name||'-')+'</span> &nbsp; Paid: <span>'+esc(m.paid||'-')+'</span></div>'+
+      '<div class="kv">Bought: <span>'+fmt(m.issued)+'</span> &nbsp; First used: <span>'+fmt(m.first_used)+'</span> &nbsp; Ends: <span>'+fmt(m.ends)+'</span></div>'+
+      (m.revoked?'<div class="kv">Revoked: <span>'+fmt(m.revoked)+' ('+esc(m.reason||'owner')+')</span></div>':'')+'</div>';
+  }).join('');
+}
+function run(action){
+  var key=$('key').value,code=$('code').value.trim(),email=$('email').value.trim();
+  $('msg').className='';$('out').innerHTML='';
+  if(!key){$('msg').className='err';$('msg').textContent='Enter your admin key.';return}
+  if(!code&&!email){$('msg').className='err';$('msg').textContent='Enter a code or an email.';return}
+  if(action==='revoke'&&!confirm('Cut this member off from the Desk?'))return;
+  var btns=document.querySelectorAll('button');btns.forEach(function(b){b.disabled=true});$('msg').textContent='Working...';
+  fetch(API+'/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:key,action:action,code:code,email:email})})
+  .then(function(r){return r.json()}).then(function(r){
+    if(!r.ok){$('msg').className='err';$('msg').textContent=r.error||'Something went wrong.';return}
+    $('msg').className='ok';
+    $('msg').textContent=action==='lookup'?'Found '+r.members.length+' member'+(r.members.length>1?'s':'')+'.':(action==='revoke'?'Revoked. They are signed out within about 2 minutes.':'Restored. The code works again.');
+    render(r.members);
+  }).catch(function(){$('msg').className='err';$('msg').textContent='Could not reach the Worker. Check your connection.'})
+  .then(function(){btns.forEach(function(b){b.disabled=false})});
+}
+$('look').onclick=function(){run('lookup')};$('rev').onclick=function(){run('revoke')};$('res').onclick=function(){run('restore')};
+</script>
+</body>
+</html>

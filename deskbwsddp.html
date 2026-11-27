@@ -3,7 +3,7 @@
 <head>
 <link rel="icon" type="image/png" href="degendesk-favicon.png">
 <script>/* members only: the front page (index.html) sets this when a valid code is entered */
-(function(){try{var a=JSON.parse(localStorage.getItem('dd_access')||'null');if(a&&a.exp&&Date.now()<((a.exp.length>10&&a.exp.indexOf('T')>-1)?Date.parse(a.exp):Date.parse(a.exp+'T23:59:59-06:00')))return}catch(e){}document.documentElement.style.display='none';location.replace('index.html')})();</script>
+(function(){try{var a=JSON.parse(localStorage.getItem('dd_access')||'null');if(a&&a.exp&&a.tier!=='free'&&Date.now()<((a.exp.length>10&&a.exp.indexOf('T')>-1)?Date.parse(a.exp):Date.parse(a.exp+'T23:59:59-06:00')))return}catch(e){}document.documentElement.style.display='none';location.replace('index.html')})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BWS Desk</title>
@@ -2912,5 +2912,22 @@ if(configured&&sess()){
 })();
 </script>
 <!-- /BWS SYNC -->
+<script>/* paid members: keep checking while inside. Expiry every 30s, Worker (revoked/refunded) every 2 min. */
+(function(){
+var API='https://dd-pay.blockwallstreet638.workers.dev';
+function acc(){try{return JSON.parse(localStorage.getItem('dd_access')||'null')}catch(e){return null}}
+function out(){try{localStorage.removeItem('dd_access')}catch(e){}location.replace('index.html')}
+function expired(a){try{return !(a&&a.exp&&Date.now()<((a.exp.length>10&&a.exp.indexOf('T')>-1)?Date.parse(a.exp):Date.parse(a.exp+'T23:59:59-06:00')))}catch(e){return true}}
+function local(){var a=acc();if(!a||a.tier==='free'||expired(a))out()}
+function remote(){
+  var a=acc();if(!a||a.tier!=='paid'||!a.code)return;
+  fetch(API+'/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:a.code})})
+  .then(function(r){return r.json()}).then(function(r){if(r&&r.ok&&r.valid===false)out()})
+  .catch(function(){/* Worker unreachable: stay in, so an outage never locks out paying members */});
+}
+setInterval(local,30000);setInterval(remote,120000);setTimeout(remote,4000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){local();remote()}});
+})();
+</script>
 </body>
 </html>
