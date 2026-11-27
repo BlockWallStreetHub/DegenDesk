@@ -7,6 +7,17 @@
 //   ACCESS_CODE        (Text, optional)    the code people must enter to use the box, default BBBDD
 //   DAILY_LIMIT        (Text, optional)    total questions per day for everyone, default 300
 //   PER_IP_LIMIT       (Text, optional)    questions per person per day, default 20
+//   MEMBER_DAILY_LIMIT (Text, optional)    total questions per day for ALL members together (boot camp + paid), default 400.
+//                                          Members have their own pool so they can never use up the owner's questions.
+// WHO CAN USE WHAT
+//   Owner code (ACCESS_CODE)                      every box: Moon Desk Ask, Strategist, EMA Desk, Lending Manager.
+//   Paid members and boot camp (members only)     the Lending Manager AI box only.
+//     - the monthly paid code (DDPM) and the boot camp code (CAMP) are read from the Degen Desk front page, so when you
+//       change the monthly code there, the AI follows automatically. No second place to update.
+//     - personal codes from Stripe (DD-XXXX-XXXX) are checked against the same list the front page uses, and only work
+//       with the email used at checkout, for 30 days from the first day they were entered.
+//   Optional binding: DD_CODES (KV namespace, the SAME one the dd-pay worker uses) lets the helper check personal codes
+//   directly. Without it the helper asks the dd-pay worker instead.
 // Optional but recommended: bind a KV namespace called LIMITS so the daily limits survive restarts.
 
 const PLAN_PROMPT = `You turn a person's what-if question about a moon-based trading back-test into a JSON test plan. The back-test engine already exists; you only choose its settings. Reply with ONE JSON object and nothing else (no markdown fences).
@@ -87,6 +98,95 @@ async function bump(env, key, limit) {
   }
   return n <= limit;
 }
+
+/* ---------- who is asking: owner, paying member or boot camp ---------- */
+const PAY_API = "https://dd-pay.blockwallstreet638.workers.dev";
+const FRONT_PAGE = "https://degendesk.blockwallstreet.biz/indexbwsddp.html";
+const CAMP_HASH = "1879f84bfc3e6acfcf1608ef2b4b2ac54830532e82631d6fa04275119a771b9a";   // sha-256 of the boot camp code
+// Used only if the front page cannot be read. "last" is the last day the code can work.
+const BUILTIN_CODES = {
+  [CAMP_HASH]: { last: "2027-03-01", camp: true },
+  "7d9e861519ecc229397240a89cc12e83b45458519fefd5cf520326495c7415ad": { last: "2026-12-30", paid: true },
+};
+const DAY_MS = 86400000;
+let front = { t: 0, codes: null };
+const payCache = new Map();
+
+async function sha256hex(s) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+function addDays(ymd, n) { return new Date(Date.parse(ymd + "T00:00:00Z") + n * DAY_MS).toISOString().slice(0, 10); }
+
+// Reads the CODES table off the live front page so there is ONE place to change codes.
+async function frontCodes() {
+  if (front.codes && Date.now() - front.t < 10 * 60 * 1000) return front.codes;
+  try {
+    const r = await fetch(FRONT_PAGE, { cf: { cacheTtl: 300 } });
+    if (!r.ok) throw new Error("front " + r.status);
+    const html = await r.text();
+    const blk = html.match(/var CODES\s*=\s*\{([\s\S]*?)\n\};/);
+    if (!blk) throw new Error("no CODES");
+    const out = {};
+    for (const line of blk[1].split("\n")) {
+      const m = line.match(/"([0-9a-f]{64})"\s*:\s*(?:"(\d{4}-\d{2}-\d{2})"|\{([^}]*)\})/);
+      if (!m) continue;
+      let last, paid = false;
+      if (m[2]) last = m[2];
+      else {
+        const u = (m[3].match(/until\s*:\s*"(\d{4}-\d{2}-\d{2})"/) || [])[1];
+        const d = parseInt((m[3].match(/days\s*:\s*(\d+)/) || [])[1] || "0", 10);
+        paid = /paid\s*:\s*true/.test(m[3]);
+        if (!u) continue;
+        last = addDays(u, d);          // last sign-up day + the days each person gets
+      }
+      out[m[1]] = { last, paid, camp: m[1] === CAMP_HASH };
+    }
+    if (!Object.keys(out).length) throw new Error("empty CODES");
+    front = { t: Date.now(), codes: out };
+    return out;
+  } catch (e) {
+    return front.codes || BUILTIN_CODES;     // keep working on the last good copy
+  }
+}
+
+async function payCodeOk(env, code, email) {
+  const ck = code + "|" + email, hit = payCache.get(ck);
+  if (hit && Date.now() - hit.t < 5 * 60 * 1000) return hit.ok;
+  let ok = false;
+  try {
+    if (env.DD_CODES) {
+      const raw = await env.DD_CODES.get("c:" + code);
+      if (raw) {
+        const rec = JSON.parse(raw);
+        ok = !!rec.first && Date.now() < rec.first + 30 * DAY_MS && (!rec.email || rec.email === email) && !rec.revoked;
+      }
+    } else {
+      const r = await fetch(PAY_API + "/redeem", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, email }) });
+      const j = await r.json().catch(() => ({}));
+      ok = !!j.ok;
+    }
+  } catch (e) { ok = false; }
+  payCache.set(ck, { t: Date.now(), ok });
+  if (payCache.size > 2000) payCache.clear();
+  return ok;
+}
+
+// returns "owner", "member" (paid or boot camp), or "" (not allowed)
+async function whoIs(env, codeRaw, emailRaw) {
+  const code = String(codeRaw || "").trim().toUpperCase();
+  const email = String(emailRaw || "").trim().toLowerCase();
+  if (!code) return "";
+  if (code === String(env.ACCESS_CODE || "BBBDD").trim().toUpperCase()) return "owner";
+  if (/^DD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return "";
+    return (await payCodeOk(env, code, email)) ? "member" : "";
+  }
+  const row = (await frontCodes())[await sha256hex(code)];
+  if (!row || !(row.paid || row.camp)) return "";
+  return new Date().toISOString().slice(0, 10) <= row.last ? "member" : "";
+}
+
 function pickJson(text) {
   const a = text.indexOf("{"), b = text.lastIndexOf("}");
   if (a < 0 || b <= a) throw new Error("no json");
@@ -137,22 +237,22 @@ export default {
     let body;
     try { body = await req.json(); } catch { return json({ error: "Bad request." }, 400, h); }
     const ip = req.headers.get("CF-Connecting-IP") || "unknown";
-    const code = String(env.ACCESS_CODE || "BBBDD").trim().toUpperCase();
-    if (String(body.code || "").trim().toUpperCase() !== code) {
+    const who = await whoIs(env, body.code, body.email);
+    if (!who) {
       await bump(env, "bad:" + ip, 10);
       const tries = parseInt((env.LIMITS ? await env.LIMITS.get(new Date().toISOString().slice(0, 10) + ":bad:" + ip) : mem.get(new Date().toISOString().slice(0, 10) + ":bad:" + ip)) || "0", 10);
       if (tries > 10) return json({ error: "Too many wrong codes today. Try again tomorrow." }, 429, h);
       return json({ error: "That access code is not right.", badCode: true }, 401, h);
     }
-    const perIp = parseInt(env.PER_IP_LIMIT || "20", 10), total = parseInt(env.DAILY_LIMIT || "300", 10);
-    if (body.mode === "plan") {
-      if (!(await bump(env, "ip:" + ip, perIp))) return json({ error: "You have used today's questions. Come back tomorrow." }, 429, h);
-      if (!(await bump(env, "all", total))) return json({ error: "The Moon Desk AI is resting for today. Try again tomorrow." }, 429, h);
-    }
-    if (body.mode === "check") return json({ ok: true }, 200, h);
-    if (body.mode === "strategy" || body.mode === "lending" || body.mode === "ema") {
-      if (!(await bump(env, "ip:" + ip, perIp))) return json({ error: "You have used today's questions. Come back tomorrow." }, 429, h);
-      if (!(await bump(env, "all", total))) return json({ error: "The Moon Desk AI is resting for today. Try again tomorrow." }, 429, h);
+    // Paying members and boot camp get the Lending Manager AI only. Moon Desk and EMA Desk stay owner-only.
+    if (who !== "owner" && body.mode !== "lending" && body.mode !== "check") return json({ error: "This box is for the owner only. The Lending Manager AI is open to members.", ownerOnly: true }, 403, h);
+    if (body.mode === "check") return json({ ok: true, tier: who }, 200, h);
+    const perIp = parseInt(env.PER_IP_LIMIT || "20", 10);
+    const total = who === "owner" ? parseInt(env.DAILY_LIMIT || "300", 10) : parseInt(env.MEMBER_DAILY_LIMIT || "400", 10);
+    const pre = who === "owner" ? "" : "m";
+    if (body.mode === "plan" || body.mode === "strategy" || body.mode === "lending" || body.mode === "ema") {
+      if (!(await bump(env, pre + "ip:" + ip, perIp))) return json({ error: "You have used today's questions. Come back tomorrow." }, 429, h);
+      if (!(await bump(env, pre + "all", total))) return json({ error: who === "owner" ? "The Moon Desk AI is resting for today. Try again tomorrow." : "The Lending Manager AI is resting for today. Try again tomorrow." }, 429, h);
     }
     try {
       if (body.mode === "strategy") {

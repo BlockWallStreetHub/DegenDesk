@@ -435,7 +435,7 @@ nav .hint{font-size:12.5px !important}
   </section>
 
   <section class="panel" id="lqPanel">
-    <h2>Ask the Lending Manager <span class="tag" style="font-size:11px">members</span></h2>
+    <h2>Ask the Lending Manager <span class="tag" style="font-size:11px">boot camp &amp; paid members</span></h2>
     <p class="note">Ask in plain words, for example: <i>Is it time for a debt swap?</i> <i>Should I add collateral?</i> <i>Should I swap collateral into stablecoins?</i> It reads your live positions below and answers using your real numbers. Education only, not financial advice.</p>
     <div class="row">
       <label style="flex:1;min-width:260px">Your question<input id="lqQ" type="text" maxlength="500" placeholder="Is it time for me to do a debt swap or a collateral swap?" style="width:100%"></label>
@@ -449,6 +449,7 @@ nav .hint{font-size:12.5px !important}
     </div>
     <div class="row" id="lqCodeRow" style="display:none;margin-top:8px">
       <label>Access code<input id="lqCode" type="password" autocomplete="off" style="width:170px"></label>
+      <label id="lqEmailW" style="display:none">Email you paid with<input id="lqEmail" type="email" autocomplete="email" style="width:220px"></label>
       <button id="lqUnlock">Unlock</button>
     </div>
     <div class="row" id="lqSetup" style="display:none;margin-top:8px">
@@ -2239,14 +2240,21 @@ window.DD=window.DD||{};DD.pushAlert=pushAlert;DD.liqLog=()=>state.liqLog;DD.sta
     try{(window.DD&&DD.lend?DD.lend():[]).forEach(x=>{const rs=x.res;if(!rs||!rs.pos)return;rs.pos.forEach(p=>out.otherLendingAccounts.push({protocol:x.acct.p,label:x.acct.label||'',market:p.market,suppliedUsd:r0(p.sup,0),borrowedUsd:r0(p.bor,0),healthFactor:p.hf==null?'no debt':r0(p.hf,3)}))})}catch(e){}
     return out;
   }
+  /* paid members and boot camp unlock only this box; the owner's code (saved by the Moon Desk) works too */
+  const askCode=()=>lsGet('lqAskCode')||lsGet('moonAskCode');
+  const askEmail=()=>lsGet('lqAskEmail')||lsGet('dd_email');
+  (function autoUnlock(){
+    /* a paid member who signed in with their personal Stripe code is unlocked without retyping it */
+    try{const a=JSON.parse(lsGet('dd_access')||'null');if(a&&a.h==='stripe-member'&&a.code&&!lsGet('lqAskCode')){lsSet('lqAskCode',a.code);if(lsGet('dd_email'))lsSet('lqAskEmail',lsGet('dd_email'))}}catch(e){}
+  })();
   function post(body){
-    body.code=lsGet('moonAskCode');
+    body.code=askCode();body.email=askEmail()||'';
     return fetch(askUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json().catch(()=>({error:'The helper sent back something unreadable.'})).then(j=>{if(!r.ok&&!j.error)j.error='The helper said no (code '+r.status+').';return j}))
   }
   function go(){
     const q=($('lqQ').value||'').trim();
     if(q.length<5){st('Type a question first, for example: <i>Should I add collateral?</i>',1);return}
-    if(!lsGet('moonAskCode')){$('lqCodeRow').style.display='flex';st('This box is for members. Enter your access code and press Unlock.',1);return}
+    if(!askCode()){$('lqCodeRow').style.display='flex';st('This box is for boot camp and paid members. Enter your member code and press Unlock.',1);return}
     if(!/^https:\/\//.test(askUrl())){$('lqSetup').style.display='flex';st('The AI helper is not connected yet. Follow the steps in <b>ask-helper-setup.html</b>, then paste the helper address here and press Save.',1);return}
     const data=buildData();
     data.accounts=data.accounts.filter(x=>!x.error);
@@ -2254,7 +2262,7 @@ window.DD=window.DD||{};DD.pushAlert=pushAlert;DD.liqLog=()=>state.liqLog;DD.sta
     const b=$('lqGo');b.disabled=true;b.textContent='Thinking…';st('Reading your positions…');
     post({mode:'lending',question:q,history:hist.slice(-3),data}).then(j=>{
       b.disabled=false;b.textContent='Ask';
-      if(j.badCode){try{localStorage.removeItem('moonAskCode')}catch(e){}$('lqCodeRow').style.display='flex';st('That access code is not right. Enter it again.',1);return}
+      if(j.badCode){try{localStorage.removeItem('lqAskCode');localStorage.removeItem('moonAskCode')}catch(e){}$('lqCodeRow').style.display='flex';st('That code did not work. It may have been changed or ended. Enter your current member code again.',1);return}
       if(j.error){st(esc(j.error),1);return}
       hist.push({q:q,a:j.text});st('');
       const e=document.createElement('div');e.style.cssText='border-top:1px solid var(--line);padding-top:8px;margin-top:8px';
@@ -2266,10 +2274,18 @@ window.DD=window.DD||{};DD.pushAlert=pushAlert;DD.liqLog=()=>state.liqLog;DD.sta
   $('lqQ').onkeydown=e=>{if(e.key==='Enter')go()};
   $('lqChips').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;$('lqQ').value=b.getAttribute('data-q');go()};
   $('lqSave').onclick=()=>{const v=($('lqUrl').value||'').trim();if(!/^https:\/\/[^ ]+$/.test(v)){st('That does not look like a web address. It should start with https://',1);return}lsSet('moonAskUrl',v);$('lqSetup').style.display='none';st('Saved. Now press <b>Ask</b>.')};
+  $('lqCode').oninput=()=>{$('lqEmailW').style.display=/^DD-/i.test(($('lqCode').value||'').trim())?'':'none'};
   $('lqUnlock').onclick=()=>{
-    const code=($('lqCode').value||'').trim();
-    if(h53(code.toUpperCase())!==3310500657816984){st('That access code is not right.',1);return}
-    lsSet('moonAskCode',code);$('lqCode').value='';$('lqCodeRow').style.display='none';st('Unlocked. Ask your question.');
+    const code=($('lqCode').value||'').trim(),em=($('lqEmail').value||'').trim().toLowerCase();
+    if(!code){st('Enter your member code first.',1);return}
+    if(/^DD-/i.test(code)&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em||lsGet('dd_email'))){$('lqEmailW').style.display='';st('Enter the email you paid with, then press Unlock.',1);return}
+    if(!/^https:\/\//.test(askUrl())){$('lqSetup').style.display='flex';st('The AI helper is not connected yet.',1);return}
+    st('Checking your code…');
+    fetch(askUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'check',code:code,email:em||lsGet('dd_email')||''})})
+    .then(r=>r.json().catch(()=>({}))).then(j=>{
+      if(j&&j.ok){lsSet('lqAskCode',code);lsSet('lqAskEmail',em||lsGet('dd_email')||'');$('lqCode').value='';$('lqCodeRow').style.display='none';st('Unlocked. Ask your question.');return}
+      st(esc((j&&j.error)||'That code did not work. Check it and try again.'),1);
+    },()=>st('Could not reach the AI helper. Check your connection and try again.',1));
   };
 })();
 
