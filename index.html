@@ -187,7 +187,7 @@ var CODES = {         // SHA-256 of the access code (UPPERCASE) -> last day it w
   "660ae5657730f2071da61e346233eeb4d56346fe348a11bee3e5be2a7930c470": "2036-12-31",   // owner code
   "52e71e659a57bb374b413ad23a8f0fdca8820afeb98b31bba5f9ad127fef2d2c": {until:"2026-11-30", days:7},   // NMMFDD: New Money Matrix Discord, 7 free days
   "035c86aa7b7f4a726e30efa7958b35881eb624446b8ff217081356caa893adf7": {until:"2026-11-15", days:7},   // BCDD: retired, closed to new sign-ups (people who already used it keep their 7 days)
-  "1879f84bfc3e6acfcf1608ef2b4b2ac54830532e82631d6fa04275119a771b9a": {until:"2026-12-31", days:60},   // CAMP: boot camp members, 2 free months (60 days) per person
+  "1879f84bfc3e6acfcf1608ef2b4b2ac54830532e82631d6fa04275119a771b9a": {until:"2026-12-31", days:60, paid:true},   // CAMP: boot camp members, 2 free months (60 days) per person
   "114ba103e5af597922ed185a9c4e693e7166b51e4a20314012ef609f0d570134": {until:"2026-12-31", days:3},   // BREW3: Morning Brew subscribers, 3 free days per person
   "6eb8755110091172138385cb03c701af635753563e343f00b21752777a821eac": "2099-12-31",   // LLDD: family code, lasts for life (email required)
   "06bed24d3029d4d6e0e3aceb5ab284c4cbc70fa2858af065b6a54d5956349d99": {until:"2026-12-31", days:14},   // CONSULDD: consulting clients, 14 free days (2 weeks) per person
@@ -273,7 +273,7 @@ $('bell').onclick=function(){ringBell(true)};
 
 /* ---------- access ---------- */
 function setIn(){document.body.classList.add('in')}
-function showTrial(){var a=access();if(a&&a.exp.length>10){var n=$('trialNote');n.hidden=false;n.textContent=(CODES[a.h]&&CODES[a.h].paid?'Your 30 days of access end ':'Free trial ends ')+new Date(a.exp).toLocaleString(undefined,{weekday:'long',hour:'numeric',minute:'2-digit'})+'.'}}
+function showTrial(){var a=access();if(a&&a.exp.length>10){var n=$('trialNote');n.hidden=false;n.textContent=(CODES[a.h]&&CODES[a.h].paid?'Your access ends ':'Free trial ends ')+new Date(a.exp).toLocaleString(undefined,{weekday:'long',hour:'numeric',minute:'2-digit'})+'.'}}
 if(access()){setIn();showTrial()}
 if(JOIN_URL){var j=$('join');j.href=JOIN_URL;j.hidden=false}
 $('goDesk').href='deskbwsddp.html';$('goCourse').href='coursebwsddp.html';
@@ -351,7 +351,7 @@ $('enter').addEventListener('submit',function(e){
         start=Date.now();ls(key,String(start));ls(key2,String(start));
       }
       var end=start+v.days*86400000;
-      if(Date.now()>=end){$('err').textContent=v.paid?'Your 30 days have ended. Use Get access to renew.':'Your free trial has ended. Use Get access to keep using the desk.';return}
+      if(Date.now()>=end){$('err').textContent=v.paid?'Your access has ended. Use Get access to renew.':'Your free trial has ended. Use Get access to keep using the desk.';return}
       var tier=owner?'owner':((v&&v.paid)?'paid':'free');ls('dd_access',JSON.stringify({h:h,exp:new Date(end).toISOString(),tier:tier}));
     }
     if(!owner)logSignup(em,c);
