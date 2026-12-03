@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Black Belt Code — Block Wall Street</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Block Wall Street">
+<meta property="og:title" content="Black Belt Code — Block Wall Street">
+<meta property="og:description" content="A coding game set in a futuristic 1929 Black Belt of Chicago. 9 chapters, policy odds, ledger chains and a certificate.">
+<meta property="og:url" content="https://blockwallstreet.biz/black-belt-code-BWSSite.html">
+<meta property="og:image" content="https://blockwallstreet.biz/black-belt-code-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="description" content="A coding game set in a futuristic 1929 Black Belt of Chicago, from Block Wall Street.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://blockwallstreet.biz/black-belt-code-preview.png">
+<meta name="theme-color" content="#d6a935">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230a1226'/%3E%3Crect x='5' y='5' width='54' height='54' rx='8' fill='none' stroke='%23d6a935' stroke-width='3'/%3E%3Cpath d='M12 12l8 8M52 12l-8 8M12 52l8-8M52 52l-8-8' stroke='%23d6a935' stroke-width='2'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='32' font-weight='bold' text-anchor='middle' fill='%23f0cf7a'%3EB%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0a1226;--navy2:#111c3a;--navy3:#18264d;--gold:#d6a935;--gold2:#f0cf7a;--cream:#f4ead2;--ink:#e6e0cf;--mute:#9aa3bd;--red:#e0674d;--green:#52c28a;--line:rgba(214,169,53,.35)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--navy);color:var(--ink);font-family:'Barlow',system-ui,sans-serif;font-size:16px;line-height:1.55}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#1b2b5a 0%,var(--navy) 55%) fixed}
+h1,h2,h3,.bebas{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;letter-spacing:.06em;color:var(--gold2)}
+code,pre,textarea,.mono{font-family:'DM Mono',ui-monospace,Consolas,monospace}
+button{font-family:inherit;cursor:pointer}
+.hidden{display:none!important}
+.deco{border:1px solid var(--line);outline:1px solid var(--line);outline-offset:4px;background:linear-gradient(180deg,rgba(24,38,77,.85),rgba(10,18,38,.9));border-radius:4px}
+.btn{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1204;border:0;padding:.7rem 1.4rem;font-family:'Bebas Neue',sans-serif;font-size:1.25rem;letter-spacing:.08em;border-radius:3px;box-shadow:0 2px 0 #7a5d12}
+.btn:hover{filter:brightness(1.08)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--gold2);border:1px solid var(--gold);box-shadow:none}
+.btn.small{font-size:1rem;padding:.4rem .9rem}
+/* top bar */
+.bar{display:flex;align-items:center;gap:1rem;padding:.7rem 1.2rem;border-bottom:1px solid var(--line);background:rgba(10,18,38,.92);position:sticky;top:0;z-index:5}
+.bar .logo{font-family:'Bebas Neue';font-size:1.5rem;color:var(--gold2);letter-spacing:.1em}
+.bar .sp{flex:1}.bar .who{color:var(--mute);font-size:.9rem}
+.meter{width:140px;height:8px;background:#1d2a52;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2))}
+/* title */
+.title{min-height:calc(100vh - 0px);display:flex;flex-direction:column;justify-content:flex-end;position:relative;overflow:hidden}
+.title .sky{position:absolute;inset:0}
+.title .box{position:relative;z-index:2;text-align:center;padding:2rem 1.2rem 3rem;max-width:760px;margin:0 auto}
+.title h1{font-size:clamp(3.4rem,11vw,7rem);line-height:.95;text-shadow:0 0 30px rgba(214,169,53,.35)}
+.title .sub{font-family:'Bebas Neue';letter-spacing:.3em;color:var(--gold);font-size:1.1rem;margin-bottom:.8rem}
+.title p{color:var(--ink);margin:1rem auto;max-width:560px}
+.title input{width:min(360px,90%);padding:.8rem 1rem;background:#0b1430;border:1px solid var(--gold);color:var(--cream);font-size:1.1rem;border-radius:3px;text-align:center;margin:.6rem 0 1rem}
+.tag{display:inline-block;border:1px solid var(--line);color:var(--mute);font-size:.8rem;padding:.15rem .6rem;margin:.2rem;border-radius:20px;font-family:'DM Mono'}
+/* map */
+.wrap{max-width:1180px;margin:0 auto;padding:1.4rem 1.2rem 4rem}
+.map h2{font-size:2.6rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1.1rem;margin-top:1rem}
+.card{padding:1.1rem 1.2rem;text-align:left;color:inherit;position:relative;transition:transform .15s}
+.card:not(.lock):hover{transform:translateY(-3px)}
+.card .n{font-family:'Bebas Neue';font-size:3rem;color:var(--gold);line-height:1;opacity:.9}
+.card h3{font-size:1.6rem;margin:.1rem 0}
+.card .pl{color:var(--mute);font-size:.88rem}
+.card .st{margin-top:.6rem;font-family:'DM Mono';font-size:.85rem}
+.card.lock{opacity:.4;cursor:not-allowed}
+.card.done .st{color:var(--green)}
+/* chapter */
+.chap{display:grid;grid-template-columns:minmax(300px,5fr) minmax(340px,6fr);gap:1.2rem;align-items:start}
+@media(max-width:900px){.chap{grid-template-columns:1fr}}
+.panel{padding:1.2rem 1.3rem}
+.panel h2{font-size:2.2rem;line-height:1}
+.panel .place{color:var(--gold);font-family:'DM Mono';font-size:.82rem;margin-bottom:.5rem}
+.panel h3{font-size:1.35rem;margin:1.1rem 0 .3rem;border-top:1px dashed var(--line);padding-top:.8rem}
+.panel p{margin:.5rem 0}
+.nat{border-left:3px solid var(--gold);padding:.1rem 0 .1rem .8rem;color:var(--cream);font-style:italic;margin:.7rem 0}
+.panel pre{background:#070d1f;border:1px solid var(--line);padding:.7rem .9rem;overflow:auto;font-size:.85rem;border-radius:3px;margin:.6rem 0;color:#cfe3ff}
+.panel code{background:#0b1430;padding:.05rem .35rem;border-radius:3px;font-size:.88em;color:var(--gold2)}
+.panel pre code{background:none;padding:0;color:inherit}
+.task{background:rgba(214,169,53,.08);border:1px solid var(--line);padding:.7rem .9rem;border-radius:3px}
+.task li{margin-left:1.1rem}
+.editor{padding:0;overflow:hidden}
+.edhead{display:flex;align-items:center;gap:.6rem;padding:.55rem .8rem;border-bottom:1px solid var(--line);background:#0b1430;flex-wrap:wrap}
+.edhead .t{font-family:'DM Mono';font-size:.8rem;color:var(--mute);flex:1}
+textarea{width:100%;min-height:340px;background:#060b1a;color:#d6e6ff;border:0;padding:.9rem 1rem;font-size:.92rem;line-height:1.5;resize:vertical;tab-size:2;outline:none;display:block}
+.out{padding:.8rem 1rem;border-top:1px solid var(--line);background:#0b1430;max-height:380px;overflow:auto}
+.out .h{font-family:'Bebas Neue';letter-spacing:.08em;color:var(--gold2);font-size:1.15rem}
+.t-row{font-family:'DM Mono';font-size:.82rem;padding:.35rem 0;border-bottom:1px dashed rgba(255,255,255,.08)}
+.t-row.ok{color:var(--green)}.t-row.bad{color:var(--red)}
+.t-row small{display:block;color:var(--mute);margin-left:1.2rem}
+.err{color:var(--red);font-family:'DM Mono';font-size:.85rem;white-space:pre-wrap}
+.logs{font-family:'DM Mono';font-size:.82rem;color:#b9c7e8;white-space:pre-wrap;margin-top:.5rem;border-top:1px dashed var(--line);padding-top:.4rem}
+.hintbox{margin-top:.6rem;padding:.6rem .8rem;border:1px dashed var(--gold);color:var(--cream);font-size:.92rem;border-radius:3px}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(3,6,16,.82);display:flex;align-items:center;justify-content:center;z-index:20;padding:1rem}
+.modal .m{max-width:560px;width:100%;padding:1.6rem;background:var(--navy2);max-height:92vh;overflow:auto}
+.modal h2{font-size:2.6rem;text-align:center}
+.score{text-align:center;font-family:'Bebas Neue';font-size:4rem;color:var(--gold)}
+.lore{border:1px solid var(--line);padding:.8rem 1rem;margin:1rem 0;background:rgba(214,169,53,.06)}
+.lore b{font-family:'Bebas Neue';letter-spacing:.08em;color:var(--gold2);font-size:1.2rem;font-weight:400}
+/* certificate */
+.cert{max-width:900px;margin:1rem auto;background:var(--cream);color:#15110a;padding:2.2rem 2.4rem;border:10px double #8b6a14;position:relative;text-align:center}
+.cert::before{content:"";position:absolute;inset:8px;border:1px solid #8b6a14;pointer-events:none}
+.cert h1{color:#6b4f0c;font-size:clamp(2.4rem,7vw,4.4rem);line-height:1}
+.cert .nm{font-family:'Bebas Neue';font-size:clamp(2.4rem,7vw,4rem);color:#15110a;border-bottom:2px solid #8b6a14;display:inline-block;padding:0 1.4rem;margin:.6rem 0;letter-spacing:.05em}
+.cert table{margin:1rem auto;border-collapse:collapse;font-size:.92rem;text-align:left}
+.cert td{padding:.2rem 1rem;border-bottom:1px dotted #8b6a14}
+.cert .big{font-family:'Bebas Neue';font-size:2.6rem;color:#6b4f0c}
+.sig{display:flex;justify-content:space-around;margin-top:1.4rem;gap:1rem}
+.sig div{border-top:1px solid #15110a;padding-top:.3rem;min-width:200px;font-size:.85rem}
+@media print{body{background:#fff}.bar,.noprint{display:none!important}.cert{margin:0;border-color:#8b6a14}}
+.foot{text-align:center;color:var(--mute);font-size:.8rem;padding:1.5rem}
+</style>
+</head>
+<body>
+
+<div id="bar" class="bar hidden noprint">
+  <a href="index.html" style="color:var(--gold2);text-decoration:none;font-size:.9rem">&larr; Block Wall Street</a><span class="logo">BLACK BELT CODE</span><span class="sp"></span>
+  <span class="who" id="who"></span>
+  <div class="meter" title="Course progress"><i id="meterfill" style="width:0%"></i></div>
+  <button class="btn ghost small" id="mapBtn">DISTRICT MAP</button>
+</div>
+
+<!-- TITLE -->
+<section id="vTitle" class="title">
+  <svg class="sky" id="sky" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+  <div class="box">
+    <p style="margin:0 0 .8rem"><a href="index.html" style="color:var(--gold2);text-decoration:none">&larr; Block Wall Street</a></p>
+    <div class="sub">CHICAGO · 1929 · THE FUTURE THAT NEVER WAS</div>
+    <h1>BLACK BELT<br>CODE</h1>
+    <p>Airships drift over State Street. Brass ledger-machines run the Black Belt's money — and somebody is fixing the books and rigging the Policy Wheel. You're the new Ledger Clerk. Learn <b>real JavaScript</b>, run the numbers, and save the Grand Ledger.</p>
+    <div>
+      <span class="tag">9 coding chapters</span><span class="tag">policy odds &amp; house edge</span><span class="tag">hashing &amp; ledger chains</span><span class="tag">certificate</span>
+    </div>
+    <input id="nameIn" maxlength="40" placeholder="Your name, Clerk" autocomplete="name">
+    <div><button class="btn" id="startBtn">ENTER THE LEDGER HALL</button></div>
+<p style="margin:.2rem 0 .6rem"><a href="black-belt-code-story-BWSSite.html" style="color:var(--gold2)">New here? Read the origin comic first &rarr;</a></p>
+    <p class="mono" style="font-size:.78rem;color:var(--mute)">Powered by Block Wall Street · Chicago</p>
+  </div>
+</section>
+
+<!-- MAP -->
+<section id="vMap" class="hidden"><div class="wrap map">
+  <h2>THE DISTRICT</h2>
+  <p style="color:var(--mute)">Clear each location in order. Every chapter is a real coding challenge — your code is tested the moment you press Run.</p>
+  <div class="grid" id="grid"></div>
+  <div style="margin-top:1.6rem" id="certArea"></div>
+</div></section>
+
+<!-- CHAPTER -->
+<section id="vChap" class="hidden"><div class="wrap">
+  <div class="chap">
+    <div class="panel deco" id="story"></div>
+    <div>
+      <div class="deco editor">
+        <div class="edhead">
+          <span class="t" id="fname">ledger-tongue.js</span>
+          <button class="btn small" id="runBtn">▶ RUN (Ctrl+Enter)</button>
+          <button class="btn ghost small" id="hintBtn">HINT</button>
+          <button class="btn ghost small" id="solBtn" disabled>SOLUTION</button>
+          <button class="btn ghost small" id="resetBtn">RESET</button>
+        </div>
+        <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+        <div class="out" id="out"><span class="h">OUTPUT</span><div style="color:var(--mute);font-size:.9rem">Press Run to test your code.</div></div>
+      </div>
+      <div id="hintArea"></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- CERT -->
+<section id="vCert" class="hidden"><div class="wrap" id="certWrap"></div></section>
+
+<div id="modal" class="modal hidden"><div class="m deco" id="modalBody"></div></div>
+<div class="foot noprint">© Block Wall Street · Educational only. Policy and numbers games are shown as history and math lessons, not encouragement to gamble. Rates in this game are simplified.</div>
+
+<script>
+/*DATA-START*/
+const refHash = function(s){let h=7;for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))%1000003;}return h;};
+const H_HASH = "const __h=function(s){let h=7;for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))%1000003;}return h;};";
+const H_CHAIN = H_HASH + "const __mk=function(d){const c=[];let p=0;for(const x of d){const hh=__h(p+'|'+x);c.push({prev:p,data:x,hash:hh});p=hh;}return c;};";
+const H_DRAW = H_HASH + "const __draw=function(seed){let x=seed;const out=[];while(out.length<12){x=(x*48271)%2147483647;const n=(x%78)+1;if(!out.includes(n))out.push(n);}return out;};";
+const H_ROWS = "const __rows=[{runner:'Dottie',ward:3,take:120},{runner:'Slim',ward:3,take:85},{runner:'Odessa',ward:2,take:200},{runner:'Clarence',ward:2,take:60},{runner:'Pearl',ward:3,take:150}];";
+
+const CHAPTERS = [
+{
+ id:1, title:"First Entry", place:"Grand Ledger Hall · Grand Boulevard", rank:"Apprentice Clerk",
+ story:`<p>Chicago, 1929. Brass ledger-machines hum beneath the glass dome of the Grand Ledger Hall while airships slide past the windows. Every deposit, wage and dollar in the Black Belt passes through this room.</p>
+ <p>Last night, entries went missing.</p>
+ <div class="nat">NAT: "I'm Nat Stackamoto. Keep the books straight and I'll keep you alive. The machines don't speak English — they speak ledger-tongue. You'd call it JavaScript. Let's teach you your first words."</div>`,
+ lesson:`<p>A <b>function</b> is a named machine: numbers or words go in, an answer comes out. <code>return</code> sends the answer back.</p>
+ <pre><code>function greet(name) {
+  return "Welcome, " + name;
+}
+greet("Ruth")   // "Welcome, Ruth"</code></pre>
+ <p>Text lives in quotes and is called a <b>string</b>. Join strings (and numbers) with <code>+</code>. Modern JavaScript also has template strings: <code>\`Hi \${name}\`</code>.</p>`,
+ task:`<ol><li><code>entry(name, amount)</code> returns a line such as <code>"Dottie deposited $25"</code>.</li><li><code>newBalance(balance, deposit)</code> returns the balance after the deposit.</li></ol>`,
+ starter:`// Every deposit gets one line in the book.
+function entry(name, amount) {
+  // return something like: "Dottie deposited $25"
+
+}
+
+// Add a deposit to a running balance.
+function newBalance(balance, deposit) {
+
+}
+`,
+ helper:"",
+ tests:[
+  {desc:'entry("Dottie", 25)', expr:'entry("Dottie", 25)', expect:"Dottie deposited $25"},
+  {desc:'entry("Madam Ruth", 140)', expr:'entry("Madam Ruth", 140)', expect:"Madam Ruth deposited $140"},
+  {desc:'newBalance(100, 25)', expr:'newBalance(100, 25)', expect:125},
+  {desc:'newBalance(0, 80)', expr:'newBalance(0, 80)', expect:80}
+ ],
+ hints:["Strings join with +. For example \"a\" + \"b\" gives \"ab\".","Build the line from three pieces: the name, the text \" deposited $\", and the amount.","return name + \" deposited $\" + amount;   and   return balance + deposit;"],
+ solution:`function entry(name, amount) {
+  return name + " deposited $" + amount;
+}
+function newBalance(balance, deposit) {
+  return balance + deposit;
+}
+`,
+ lore:{title:"The Black Belt",text:"In the early 1900s the Great Migration brought Black Southerners to Chicago, and housing discrimination confined most of them to a narrow strip of the South Side called the Black Belt — later known as Bronzeville. Out of it grew banks, newspapers, theaters and businesses that circulated money inside the community."}
+},
+{
+ id:2, title:"The Wheel", place:"The Wheel Room · State Street", rank:"Wheel Reader",
+ story:`<p>Behind a velvet curtain sits the Policy Wheel: <b>78 numbered tokens</b>, and every round the machine draws <b>12</b>. Players pick numbers ahead of time. Pick three and it's called a <b>gig</b> — you win only if all three come out.</p>
+ <p>Dottie Quill, captain of the runners, leans on the rail.</p>
+ <div class="nat">DOTTIE: "Folks swear the Wheel is rigged, Clerk. Before you can prove a wheel is crooked, you have to know what an <i>honest</i> wheel looks like. Do the math."</div>`,
+ lesson:`<p>JavaScript is a calculator: <code>+ - * /</code>, with parentheses for order. <code>Math.round(x)</code> rounds to the nearest whole number.</p>
+ <p><b>Probability</b> = chances in your favor ÷ total chances. One pick: 12 of the 78 tokens get drawn, so the chance is <code>12 / 78</code>.</p>
+ <p>For three picks, each token drawn leaves fewer tokens in the pool, so the chances <i>multiply</i>: <code>12/78 × 11/77 × 10/76</code>.</p>
+ <pre><code>const half = 1 / 2;      // 0.5
+const quarter = half * half;  // 0.25
+Math.round(1 / quarter)       // 4  → "1 in 4"</code></pre>`,
+ task:`<ol><li><code>oneNumberChance()</code> → chance one pick is drawn.</li><li><code>gigChance()</code> → chance all three picks are drawn.</li><li><code>gigOneIn()</code> → the gig as "1 in N", rounded.</li></ol>`,
+ starter:`// The Wheel holds 78 numbers. Each draw pulls out 12.
+const NUMBERS = 78;
+const DRAWN = 12;
+
+// Chance that ONE picked number is drawn
+function oneNumberChance() {
+
+}
+
+// Chance that ALL THREE picks of a gig are drawn:
+// 12/78 * 11/77 * 10/76
+function gigChance() {
+
+}
+
+// The gig as "1 in N" — round to a whole number
+function gigOneIn() {
+
+}
+`,
+ helper:"",
+ tests:[
+  {desc:'oneNumberChance() ≈ 0.1538', expr:'oneNumberChance()', expect:{approx:12/78,tol:1e-9}},
+  {desc:'gigChance() ≈ 0.002892', expr:'gigChance()', expect:{approx:(12/78)*(11/77)*(10/76),tol:1e-9}},
+  {desc:'gigOneIn() is a whole number near 346', expr:'gigOneIn()', expect:346}
+ ],
+ hints:["Division works like 12 / 78. Put the whole product inside return.","gigChance: return (12 / 78) * (11 / 77) * (10 / 76);","gigOneIn: return Math.round(1 / gigChance());  — a function can call another function."],
+ solution:`const NUMBERS = 78;
+const DRAWN = 12;
+function oneNumberChance() {
+  return DRAWN / NUMBERS;
+}
+function gigChance() {
+  return (12 / 78) * (11 / 77) * (10 / 76);
+}
+function gigOneIn() {
+  return Math.round(1 / gigChance());
+}
+`,
+ lore:{title:"Policy, the numbers game",text:"'Policy' was an illegal numbers lottery that thrived in Chicago's Black Belt. Players bet small amounts on numbers; a wheel decided the draw. Black 'policy kings' such as the Jones brothers built large operations that employed many neighbors and later funded legitimate businesses — while the odds stayed tilted toward the house. Your math just showed why: about 1 chance in 346 for a gig."}
+},
+{
+ id:3, title:"The House Edge", place:"The Counting House · 47th Street", rank:"Numbers Analyst",
+ story:`<p>In the Counting House the take is stacked in neat paper bands. A gig pays <b>200-to-1</b> — bet $1, win and you net $200.</p>
+ <p>But you just learned the true chance is about 1 in 346.</p>
+ <div class="nat">NAT: "Two hundred sounds generous until you hold it up against three hundred forty-six. The gap between what a bet <i>pays</i> and what it <i>should</i> pay is the house edge. Every casino, every wheel, every machine lives on it. Let's measure it."</div>`,
+ lesson:`<p>Functions can take several <b>parameters</b>. <b>Expected value</b> is the average result of a bet if you could repeat it forever:</p>
+ <pre><code>EV = chance × (what you win)  −  (1 − chance) × (what you lose)</code></pre>
+ <p>Win means you gain <code>bet × odds</code>. Lose means you lose <code>bet</code>. A <b>negative</b> EV means you lose on average. The house's edge is the same number flipped to positive.</p>`,
+ task:`<ol><li><code>expectedValue(bet, odds, chance)</code> → average profit of one bet.</li><li><code>houseEdge(odds, chance)</code> → the house's average profit per $1 bet. Reuse <code>expectedValue</code>.</li></ol>`,
+ starter:`// win:  you gain  bet * odds
+// lose: you lose  bet
+// average = chance * win  -  (1 - chance) * lose
+function expectedValue(bet, odds, chance) {
+
+}
+
+// House's average profit on a $1 bet = the opposite of your EV
+function houseEdge(odds, chance) {
+
+}
+`,
+ helper:"",
+ tests:[
+  {desc:'expectedValue(1, 200, 1/346) ≈ −0.4191', expr:'expectedValue(1, 200, 1/346)', expect:{approx:-145/346,tol:1e-9}},
+  {desc:'expectedValue(10, 200, 1/346) ≈ −4.1908', expr:'expectedValue(10, 200, 1/346)', expect:{approx:-1450/346,tol:1e-9}},
+  {desc:'A fair coin flip: expectedValue(5, 1, 0.5) = 0', expr:'expectedValue(5, 1, 0.5)', expect:{approx:0,tol:1e-9}},
+  {desc:'houseEdge(200, 1/346) ≈ 0.4191', expr:'houseEdge(200, 1/346)', expect:{approx:145/346,tol:1e-9}},
+  {desc:'houseEdge on the true gig chance ≈ 0.4187', expr:'houseEdge(200, (12/78)*(11/77)*(10/76))', expect:{approx:1-201*((12/78)*(11/77)*(10/76)),tol:1e-9}}
+ ],
+ hints:["win = bet * odds and lose = bet. Put them into the formula.","return chance * (bet * odds) - (1 - chance) * bet;","houseEdge: return -expectedValue(1, odds, chance);"],
+ solution:`function expectedValue(bet, odds, chance) {
+  return chance * (bet * odds) - (1 - chance) * bet;
+}
+function houseEdge(odds, chance) {
+  return -expectedValue(1, odds, chance);
+}
+`,
+ lore:{title:"Why the house always wins",text:"A bet that pays less than the true odds hands the operator a built-in profit on every dollar wagered. Here the house keeps roughly 42 cents of every dollar over time. Policy money did seed some Black-owned businesses — but it came from players, many of whom could least afford it. Understanding expected value protects you from every 'sure thing' you'll ever be sold."}
+},
+{
+ id:4, title:"Reading the Slip", place:"Runner's Alley · Indiana Avenue", rank:"Slip Reader",
+ story:`<p>Runners collect paper slips door to door and bring them to the alley, where each one must be checked: is it a legal pick, did it hit, what kind of ticket is it?</p>
+ <div class="nat">DOTTIE: "Last week somebody slipped in a pick of 99 and another of 12½. The machine ate them. Teach it to say no."</div>`,
+ lesson:`<p><b>Conditions</b> let code decide: <code>if (...) { ... } else { ... }</code>. Compare with <code>===</code> (equal), <code>&gt;=</code>, <code>&lt;=</code>. Combine tests with <code>&amp;&amp;</code> (and) and <code>||</code> (or).</p>
+ <pre><code>function pass(score) {
+  if (score >= 70) { return "PASS"; }
+  return "TRY AGAIN";
+}
+[4, 9].includes(9)       // true
+Number.isInteger(12.5)   // false</code></pre>`,
+ task:`<ol><li><code>isValidPick(n)</code> → true only for whole numbers 1 to 78.</li><li><code>checkNumber(n, draw)</code> → <code>"HIT"</code> if the draw includes n, else <code>"MISS"</code>.</li><li><code>ticketType(count)</code> → 1 <code>"single"</code>, 2 <code>"saddle"</code>, 3 <code>"gig"</code>, 4 <code>"horse"</code>, anything else <code>"invalid"</code>.</li></ol>`,
+ starter:`const DRAW = [4, 17, 23, 31, 36, 42, 45, 51, 58, 66, 71, 77];
+
+// true only for whole numbers from 1 to 78
+function isValidPick(n) {
+
+}
+
+// "HIT" if the draw includes n, otherwise "MISS"
+function checkNumber(n, draw) {
+
+}
+
+// 1 → "single", 2 → "saddle", 3 → "gig", 4 → "horse", else "invalid"
+function ticketType(count) {
+
+}
+`,
+ helper:"",
+ tests:[
+  {desc:'isValidPick(1) and isValidPick(78) are true', expr:'isValidPick(1) === true && isValidPick(78) === true', expect:true},
+  {desc:'isValidPick(0) is false', expr:'isValidPick(0)', expect:false},
+  {desc:'isValidPick(79) is false', expr:'isValidPick(79)', expect:false},
+  {desc:'isValidPick(12.5) is false', expr:'isValidPick(12.5)', expect:false},
+  {desc:'checkNumber(17, DRAW) is "HIT"', expr:'checkNumber(17, [4,17,23])', expect:"HIT"},
+  {desc:'checkNumber(18, DRAW) is "MISS"', expr:'checkNumber(18, [4,17,23])', expect:"MISS"},
+  {desc:'ticketType 1,2,3,4', expr:'[ticketType(1),ticketType(2),ticketType(3),ticketType(4)]', expect:["single","saddle","gig","horse"]},
+  {desc:'ticketType(5) and ticketType(0) are "invalid"', expr:'[ticketType(5),ticketType(0)]', expect:["invalid","invalid"]}
+ ],
+ hints:["isValidPick: three things must all be true — Number.isInteger(n), n >= 1, n <= 78. Join them with &&.","checkNumber: if (draw.includes(n)) { return \"HIT\"; } then return \"MISS\" after the if.","ticketType: write if (count === 1) { return \"single\"; } and so on, ending with return \"invalid\";"],
+ solution:`const DRAW = [4, 17, 23, 31, 36, 42, 45, 51, 58, 66, 71, 77];
+function isValidPick(n) {
+  return Number.isInteger(n) && n >= 1 && n <= 78;
+}
+function checkNumber(n, draw) {
+  if (draw.includes(n)) {
+    return "HIT";
+  }
+  return "MISS";
+}
+function ticketType(count) {
+  if (count === 1) return "single";
+  if (count === 2) return "saddle";
+  if (count === 3) return "gig";
+  if (count === 4) return "horse";
+  return "invalid";
+}
+`,
+ lore:{title:"Validate everything",text:"Real ledgers die from bad input: a typo, a duplicate, an impossible number. Professional programmers spend more time rejecting bad data than accepting good data. (Bet names like 'saddle' and 'gig' varied from wheel to wheel in real life — here they're the rules of our game.)"}
+},
+{
+ id:5, title:"The Runners' Rounds", place:"The Streetcar Loop · South Parkway", rank:"Route Captain",
+ story:`<p>Fifty runners. Hundreds of slips. No clerk can check them by hand before the draw posts at noon.</p>
+ <div class="nat">NAT: "A machine's greatest gift isn't speed — it's that it never gets bored. Tell it to do the same thing to every slip and it will, ten thousand times, without a mistake. That's a <b>loop</b>."</div>`,
+ lesson:`<p>An <b>array</b> is an ordered list: <code>[25, 40, 10]</code>. A <code>for...of</code> loop visits each item. Keep a running total in a variable (an <b>accumulator</b>).</p>
+ <pre><code>function total(list) {
+  let sum = 0;
+  for (const x of list) {
+    sum = sum + x;
+  }
+  return sum;
+}
+total([2, 3, 5]) // 10</code></pre>
+ <p><code>list.length</code> tells you how many items are inside.</p>`,
+ task:`<ol><li><code>totalTake(slips)</code> → sum of an array of dollar amounts (empty list gives 0).</li><li><code>countHits(picks, draw)</code> → how many of the picks appear in the draw.</li><li><code>slipWins(picks, draw)</code> → true only if <i>every</i> pick was drawn (an empty slip never wins).</li></ol>`,
+ starter:`// Add up every amount in the list
+function totalTake(slips) {
+
+}
+
+// How many of the picks are in the draw?
+function countHits(picks, draw) {
+
+}
+
+// A slip wins only if EVERY pick was drawn
+function slipWins(picks, draw) {
+
+}
+`,
+ helper:"",
+ tests:[
+  {desc:'totalTake([25, 40, 10, 5]) is 80', expr:'totalTake([25,40,10,5])', expect:80},
+  {desc:'totalTake([]) is 0', expr:'totalTake([])', expect:0},
+  {desc:'countHits([4,5,17], [4,17,23]) is 2', expr:'countHits([4,5,17],[4,17,23])', expect:2},
+  {desc:'countHits([1,2], [3,4]) is 0', expr:'countHits([1,2],[3,4])', expect:0},
+  {desc:'slipWins([4,17,23], [4,17,23,31]) is true', expr:'slipWins([4,17,23],[4,17,23,31])', expect:true},
+  {desc:'slipWins([4,18], [4,17]) is false', expr:'slipWins([4,18],[4,17])', expect:false},
+  {desc:'slipWins([], [1,2]) is false', expr:'slipWins([],[1,2])', expect:false}
+ ],
+ hints:["Start with let sum = 0; loop with for (const x of slips) and add x to sum each time.","countHits: keep let hits = 0; inside the loop, if draw.includes(pick) then hits = hits + 1.","slipWins: return picks.length > 0 && countHits(picks, draw) === picks.length;"],
+ solution:`function totalTake(slips) {
+  let sum = 0;
+  for (const x of slips) {
+    sum = sum + x;
+  }
+  return sum;
+}
+function countHits(picks, draw) {
+  let hits = 0;
+  for (const p of picks) {
+    if (draw.includes(p)) {
+      hits = hits + 1;
+    }
+  }
+  return hits;
+}
+function slipWins(picks, draw) {
+  return picks.length > 0 && countHits(picks, draw) === picks.length;
+}
+`,
+ lore:{title:"Automation, 1929 style",text:"Policy operations were run like modern logistics: runners, pickup stations, and a daily draw posted on time. Whatever you think of the product, the organization behind it was sophisticated — and code that automates routines like this is the same idea that now runs payroll, shipping and payments."}
+},
+{
+ id:6, title:"The Ward Ledger", place:"Ward Office · 35th & Calumet", rank:"Ledger Keeper",
+ story:`<p>The Ward Office keeps one row per runner: name, ward, take. Alderman's men want to know who's pulling their weight — and Crane's accountants want the numbers to be... flexible.</p>
+ <div class="nat">NAT: "Real data isn't a pile of numbers. It's <b>records</b>: each one with named parts. JavaScript calls them objects. Filter them, transform them, add them up — and the story tells itself."</div>`,
+ lesson:`<p>An <b>object</b> groups named values: <code>{ runner: "Dottie", ward: 3, take: 120 }</code>. Read a part with a dot: <code>row.take</code>.</p>
+ <p>Arrays have power tools:</p>
+ <pre><code>const nums = [1, 2, 3, 4];
+nums.filter(n => n > 2)          // [3, 4]
+nums.map(n => n * 10)            // [10, 20, 30, 40]
+nums.reduce((sum, n) => sum + n, 0) // 10</code></pre>
+ <p>You may use these — or plain loops. Both are correct.</p>`,
+ task:`<ol><li><code>takeForWard(rows, ward)</code> → total take for one ward (0 if none).</li><li><code>runnerNames(rows)</code> → array of every runner's name, in order.</li><li><code>topRunner(rows)</code> → name of the runner with the highest take.</li></ol>`,
+ starter:`const ROWS = [
+  { runner: "Dottie",   ward: 3, take: 120 },
+  { runner: "Slim",     ward: 3, take: 85 },
+  { runner: "Odessa",   ward: 2, take: 200 },
+  { runner: "Clarence", ward: 2, take: 60 },
+  { runner: "Pearl",    ward: 3, take: 150 }
+];
+
+// Total take for one ward
+function takeForWard(rows, ward) {
+
+}
+
+// Array of every runner's name
+function runnerNames(rows) {
+
+}
+
+// Name of the runner with the biggest take
+function topRunner(rows) {
+
+}
+`,
+ helper:H_ROWS,
+ tests:[
+  {desc:'takeForWard(rows, 3) is 355', expr:'takeForWard(__rows, 3)', expect:355},
+  {desc:'takeForWard(rows, 2) is 260', expr:'takeForWard(__rows, 2)', expect:260},
+  {desc:'takeForWard(rows, 9) is 0', expr:'takeForWard(__rows, 9)', expect:0},
+  {desc:'runnerNames(rows) lists all five names', expr:'runnerNames(__rows)', expect:["Dottie","Slim","Odessa","Clarence","Pearl"]},
+  {desc:'topRunner(rows) is "Odessa"', expr:'topRunner(__rows)', expect:"Odessa"},
+  {desc:'topRunner works on other data', expr:'topRunner([{runner:"A",ward:1,take:5},{runner:"B",ward:1,take:9}])', expect:"B"}
+ ],
+ hints:["takeForWard: loop over rows; if row.ward === ward then add row.take to a running total.","runnerNames: make an empty array, and push(row.runner) for each row. Or use rows.map(r => r.runner).","topRunner: remember the best row so far. Start with rows[0], and replace it whenever row.take is bigger."],
+ solution:`function takeForWard(rows, ward) {
+  let sum = 0;
+  for (const row of rows) {
+    if (row.ward === ward) {
+      sum = sum + row.take;
+    }
+  }
+  return sum;
+}
+function runnerNames(rows) {
+  return rows.map(r => r.runner);
+}
+function topRunner(rows) {
+  let best = rows[0];
+  for (const row of rows) {
+    if (row.take > best.take) {
+      best = row;
+    }
+  }
+  return best.runner;
+}
+`,
+ lore:{title:"Records beat rumors",text:"Every institution that lasts — a bank, a church, a mutual-aid society — runs on clean records. Black-owned insurance companies and building-and-loan societies of the era grew by keeping honest books and paying claims on time. Data you can filter and total is power."}
+},
+{
+ id:7, title:"Binga's Vault", place:"The Vault · State & 36th", rank:"Vault Keeper",
+ story:`<p>Beneath the Hall lies the vault of a famed Black-owned bank, its doors still polished like mirrors. Jesse Binga's bank opened in 1908. The Depression is about to close it for good — and no ledger from that era can prove nothing was altered after the fact.</p>
+ <div class="nat">NAT: "I'm going to show you the trick that makes the future different. A <b>hash</b> is a fingerprint for data. Change one letter and the fingerprint changes completely. Whoever holds the fingerprint can catch any tampering."</div>`,
+ lesson:`<p>Our vault uses a tiny teaching hash: start with <code>h = 7</code>. For every character, do <code>h = (h * 31 + code) % 1000003</code>, where <code>code = text.charCodeAt(i)</code>. The <code>%</code> (remainder) keeps the number small.</p>
+ <pre><code>for (let i = 0; i &lt; text.length; i++) {
+  const code = text.charCodeAt(i);
+  ...
+}</code></pre>
+ <p>(Bitcoin uses SHA-256, which is far stronger — but the idea is identical.)</p>`,
+ task:`<ol><li><code>simpleHash(text)</code> → the fingerprint number, using the recipe above. The empty string hashes to 7.</li></ol>`,
+ starter:`// Fingerprint any text:
+//   start with h = 7
+//   for each character:  h = (h * 31 + charCode) % 1000003
+//   return h
+function simpleHash(text) {
+
+}
+`,
+ helper:"",
+ tests:[
+  {desc:'simpleHash("") is 7', expr:'simpleHash("")', expect:7},
+  {desc:'simpleHash("a") is 314', expr:'simpleHash("a")', expect:314},
+  {desc:'simpleHash("abc")', expr:'simpleHash("abc")', expect:refHash("abc")},
+  {desc:'simpleHash("Binga State Bank")', expr:'simpleHash("Binga State Bank")', expect:refHash("Binga State Bank")},
+  {desc:'one letter changed → different fingerprint', expr:'simpleHash("ledger") !== simpleHash("ledgeR")', expect:true}
+ ],
+ hints:["Create let h = 7; then loop i from 0 to text.length - 1.","Inside the loop: h = (h * 31 + text.charCodeAt(i)) % 1000003;","After the loop, return h;"],
+ solution:`function simpleHash(text) {
+  let h = 7;
+  for (let i = 0; i < text.length; i++) {
+    h = (h * 31 + text.charCodeAt(i)) % 1000003;
+  }
+  return h;
+}
+`,
+ lore:{title:"Binga State Bank",text:"Jesse Binga, a pioneering Black banker, opened Binga State Bank in Chicago in 1908. It failed in 1930 as the Great Depression hit — and thousands of depositors lost savings. Bitcoin's founding idea, published nearly eighty years later, is that a shared ledger anyone can verify with hashes removes the need to simply trust a single vault keeper."}
+},
+{
+ id:8, title:"The Tampered Ledger", place:"Archive Tower · Michigan Avenue", rank:"Chain Auditor",
+ story:`<p>In the Archive Tower, each page of the Grand Ledger carries the fingerprint of the page before it. Change any old entry and every page after it breaks — like a row of dominoes.</p>
+ <p>Someone has been editing history.</p>
+ <div class="nat">NAT: "This is a blockchain, Clerk — no coin required. Write the auditor that walks the chain and points at the first crooked page."</div>`,
+ lesson:`<p>Each <b>block</b> is an object: <code>{ prev, data, hash }</code>. Its hash must equal <code>simpleHash(prev + "|" + data)</code>, and its <code>prev</code> must equal the <i>previous block's hash</i>. The first block's <code>prev</code> is <code>0</code>.</p>
+ <p>Return the <b>index</b> of the first bad block, or <code>-1</code> if the whole chain is clean. In a loop, <code>return</code> exits the function immediately.</p>`,
+ task:`<ol><li><code>blockHash(prev, data)</code> → <code>simpleHash(prev + "|" + data)</code>.</li><li><code>verifyChain(chain)</code> → index of the first bad block, else <code>-1</code>.</li></ol>`,
+ starter:`// (given from Chapter 7)
+function simpleHash(text) {
+  let h = 7;
+  for (let i = 0; i < text.length; i++) {
+    h = (h * 31 + text.charCodeAt(i)) % 1000003;
+  }
+  return h;
+}
+
+// Fingerprint of one block
+function blockHash(prev, data) {
+
+}
+
+// A block is bad if:
+//   - its hash doesn't match blockHash(prev, data), OR
+//   - its prev doesn't match the previous block's hash
+//     (the first block's prev must be 0)
+// Return the index of the first bad block, or -1 if all good.
+function verifyChain(chain) {
+
+}
+`,
+ helper:H_CHAIN,
+ tests:[
+  {desc:'blockHash(0, "a") matches the vault recipe', expr:'blockHash(0, "a")', expect:refHash("0|a")},
+  {desc:'A clean chain returns -1', expr:'verifyChain(__mk(["a","b","c","d"]))', expect:-1},
+  {desc:'Edited data in block 2 → 2', expr:'(()=>{const c=__mk(["a","b","c","d"]);c[2].data="X";return verifyChain(c);})()', expect:2},
+  {desc:'Edit + re-hash block 1 → caught at block 2', expr:'(()=>{const c=__mk(["a","b","c","d"]);c[1].data="X";c[1].hash=__h(c[1].prev+"|"+c[1].data);return verifyChain(c);})()', expect:2},
+  {desc:'Wrong starting prev → 0', expr:'(()=>{const c=__mk(["a","b"]);c[0].prev=5;return verifyChain(c);})()', expect:0}
+ ],
+ hints:["blockHash: return simpleHash(prev + \"|\" + data);","Loop with for (let i = 0; i < chain.length; i++) and let block = chain[i]. The expected prev is 0 when i is 0, else chain[i - 1].hash.","If block.hash !== blockHash(block.prev, block.data) || block.prev !== expectedPrev then return i; — and return -1 after the loop."],
+ solution:`function simpleHash(text) {
+  let h = 7;
+  for (let i = 0; i < text.length; i++) {
+    h = (h * 31 + text.charCodeAt(i)) % 1000003;
+  }
+  return h;
+}
+function blockHash(prev, data) {
+  return simpleHash(prev + "|" + data);
+}
+function verifyChain(chain) {
+  for (let i = 0; i < chain.length; i++) {
+    const block = chain[i];
+    const expectedPrev = i === 0 ? 0 : chain[i - 1].hash;
+    if (block.hash !== blockHash(block.prev, block.data) || block.prev !== expectedPrev) {
+      return i;
+    }
+  }
+  return -1;
+}
+`,
+ lore:{title:"Immutability",text:"A chain of hashes makes history expensive to rewrite: change one entry and you must redo every block after it — and convince everyone else to accept it. That's the core of why Bitcoin's ledger is trusted without a central vault keeper. You just built the auditor."}
+},
+{
+ id:9, title:"The Fixed Wheel", place:"Grand Wheel Hall · The Final Draw", rank:"Chief Auditor",
+ story:`<p>The Final Draw. Crowds fill the Grand Wheel Hall. Marlowe Crane, the Fixer, smiles from the balcony — he published a sealed "commitment" before the draw to prove the wheel is honest. After the draw he reveals his <b>seed</b>.</p>
+ <p>Dottie nudges you. Something's off.</p>
+ <div class="nat">NAT: "Provably fair means: commit first, reveal later. The commitment is the <b>hash of the seed</b>. The draw must be reproducible from the seed. If the seed doesn't match the commitment, he swapped it. If the draw doesn't match the seed, he painted over the result. Catch him."</div>`,
+ lesson:`<p>You get two tools: <code>simpleHash</code> and <code>drawFromSeed(seed)</code>, which deterministically produces 12 unique numbers from 1–78 for any seed.</p>
+ <p>Your <code>verifyDraw(commit, seed, draw)</code> returns one of three words:</p>
+ <pre><code>"BAD_SEED"  — simpleHash(String(seed)) !== commit
+"BAD_DRAW"  — drawFromSeed(seed) is not exactly the revealed draw
+"FAIR"      — both check out</code></pre>
+ <p>Tip: to compare two arrays, <code>JSON.stringify(a) === JSON.stringify(b)</code> works great.</p>`,
+ task:`<ol><li><code>verifyDraw(commit, seed, draw)</code> → <code>"BAD_SEED"</code>, <code>"BAD_DRAW"</code> or <code>"FAIR"</code>. Check the seed first.</li></ol>`,
+ starter:`// (given) the fingerprint from Chapter 7
+function simpleHash(text) {
+  let h = 7;
+  for (let i = 0; i < text.length; i++) {
+    h = (h * 31 + text.charCodeAt(i)) % 1000003;
+  }
+  return h;
+}
+
+// (given) the Wheel's draw, fully determined by the seed
+function drawFromSeed(seed) {
+  let x = seed;
+  const out = [];
+  while (out.length < 12) {
+    x = (x * 48271) % 2147483647;
+    const n = (x % 78) + 1;
+    if (!out.includes(n)) { out.push(n); }
+  }
+  return out;
+}
+
+// commit = the hash published BEFORE the draw
+// seed   = revealed AFTER the draw
+// draw   = the 12 numbers announced
+function verifyDraw(commit, seed, draw) {
+
+}
+`,
+ helper:H_DRAW,
+ tests:[
+  {desc:'Honest wheel → "FAIR"', expr:'verifyDraw(__h(String(4242)), 4242, __draw(4242))', expect:"FAIR"},
+  {desc:'Seed swapped after the fact → "BAD_SEED"', expr:'verifyDraw(__h("4242"), 9999, __draw(9999))', expect:"BAD_SEED"},
+  {desc:'Announced numbers altered → "BAD_DRAW"', expr:'verifyDraw(__h("4242"), 4242, [1,2,3,4,5,6,7,8,9,10,11,12])', expect:"BAD_DRAW"},
+  {desc:'Two numbers swapped in order → "BAD_DRAW"', expr:'(()=>{const d=__draw(4242);const t=d[0];d[0]=d[1];d[1]=t;return verifyDraw(__h("4242"),4242,d);})()', expect:"BAD_DRAW"},
+  {desc:'Another honest draw → "FAIR"', expr:'verifyDraw(__h("777"), 777, __draw(777))', expect:"FAIR"}
+ ],
+ hints:["First: if (simpleHash(String(seed)) !== commit) { return \"BAD_SEED\"; }","Second: compare JSON.stringify(drawFromSeed(seed)) with JSON.stringify(draw). If they differ, return \"BAD_DRAW\".","Finally, return \"FAIR\";"],
+ solution:`function simpleHash(text) {
+  let h = 7;
+  for (let i = 0; i < text.length; i++) {
+    h = (h * 31 + text.charCodeAt(i)) % 1000003;
+  }
+  return h;
+}
+function drawFromSeed(seed) {
+  let x = seed;
+  const out = [];
+  while (out.length < 12) {
+    x = (x * 48271) % 2147483647;
+    const n = (x % 78) + 1;
+    if (!out.includes(n)) { out.push(n); }
+  }
+  return out;
+}
+function verifyDraw(commit, seed, draw) {
+  if (simpleHash(String(seed)) !== commit) {
+    return "BAD_SEED";
+  }
+  if (JSON.stringify(drawFromSeed(seed)) !== JSON.stringify(draw)) {
+    return "BAD_DRAW";
+  }
+  return "FAIR";
+}
+`,
+ lore:{title:"Trust the math, not the man",text:"Commit-and-reveal is a real technique used in provably fair systems, on-chain lotteries and cryptographic protocols. It shows how programmable money can give communities what a smoky back room never could: rules anyone can check. That's the heart of rebuilding Black Wall Street on a Bitcoin standard — verify, don't trust."}
+}
+];
+/*DATA-END*/
+
+/*ENGINE-START*/
+function execTests(code, helper, tests){
+  const out={logs:[],results:[],error:null};
+  function cmp(a,b){
+    if(b&&typeof b==='object'&&!Array.isArray(b)&&'approx' in b){return typeof a==='number'&&Math.abs(a-b.approx)<=b.tol;}
+    if(Array.isArray(b)){return Array.isArray(a)&&JSON.stringify(a)===JSON.stringify(b);}
+    return a===b;
+  }
+  function txt(v){
+    if(v===undefined)return 'undefined (nothing returned)';
+    if(typeof v==='function')return '[function]';
+    if(typeof v==='number')return String(v);
+    try{return JSON.stringify(v);}catch(e){return String(v);}
+  }
+  const fmt=function(a){return a.map(function(x){return typeof x==='string'?x:txt(x);}).join(' ');};
+  const logShim={log:function(){out.logs.push(fmt(Array.prototype.slice.call(arguments)));}};
+  const quiet={log:function(){}};
+  try{new Function('console',helper+'\n'+code);}catch(e){out.error='Syntax error: '+e.message;return out;}
+  try{new Function('console',helper+'\n'+code).call(null,logShim);}catch(e){out.error='Error: '+e.message;return out;}
+  for(let i=0;i<tests.length;i++){
+    const t=tests[i];
+    try{
+      const got=new Function('console',helper+'\n'+code+'\n;return ('+t.expr+');').call(null,quiet);
+      out.results.push({desc:t.desc,ok:cmp(got,t.expect),got:txt(got)});
+    }catch(e){out.results.push({desc:t.desc,ok:false,err:String((e&&e.message)||e)});}
+  }
+  return out;
+}
+/*ENGINE-END*/
+
+/* ---------- App ---------- */
+const KEY='bcode-bws-v1';
+const REPORT_EMAIL='blockwallstreet638@gmail.com';
+const W3F_KEY='cbde23f6-f617-4b16-953f-7b0aab0e9f58'; // Block Wall Street Web3Forms key
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fresh(){return {name:'',ch:{},sent:false};}
+let state=(function(){try{return Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){return fresh();}})();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+function cs(id){return state.ch[id]||(state.ch[id]={done:false,score:0,fails:0,hints:0,sol:false,code:null});}
+function scoreOf(c){return Math.max(50,100-Math.min(24,4*c.fails)-Math.min(15,5*c.hints)-(c.sol?25:0));}
+let cur=0;
+
+function view(v){['vTitle','vMap','vChap','vCert'].forEach(x=>$(x).classList.toggle('hidden',x!==v));$('bar').classList.toggle('hidden',v==='vTitle');window.scrollTo(0,0);}
+function progress(){const d=CHAPTERS.filter(c=>cs(c.id).done).length;$('meterfill').style.width=(100*d/CHAPTERS.length)+'%';$('who').textContent=state.name;return d;}
+function unlocked(i){return i===0||cs(CHAPTERS[i-1].id).done;}
+function overall(){const s=CHAPTERS.map(c=>cs(c.id).score);return Math.round(s.reduce((a,b)=>a+b,0)/s.length);}
+function letter(n){return n>=90?'A':n>=80?'B':n>=70?'C':n>=60?'D':'P';}
+
+/* sky */
+(function(){
+  let s='<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1226"/><stop offset="1" stop-color="#2a2552"/></linearGradient><pattern id="w" width="14" height="18" patternUnits="userSpaceOnUse"><rect x="3" y="4" width="5" height="8" fill="#f0cf7a" opacity=".75"/></pattern></defs><rect width="1200" height="800" fill="url(#g)"/>';
+  for(let i=0;i<60;i++){s+='<circle cx="'+((i*197)%1200)+'" cy="'+((i*83)%380)+'" r="'+(i%3?0.9:1.6)+'" fill="#f4ead2" opacity=".55"/>';}
+  s+='<g transform="translate(820,150)"><ellipse cx="0" cy="0" rx="120" ry="30" fill="#c9b27a"/><ellipse cx="-10" cy="-8" rx="105" ry="14" fill="#e8d9a6" opacity=".5"/><rect x="-20" y="26" width="40" height="12" fill="#d6a935"/><path d="M110 0 l36 -22 v44z" fill="#a08630"/></g>';
+  const b=[[0,260],[70,380],[150,300],[220,470],[290,340],[360,560],[440,400],[510,330],[580,500],[660,360],[740,610],[820,420],[900,340],[980,520],[1060,380],[1130,300]];
+  b.forEach(function(p,i){const w=64+(i%3)*10;s+='<rect x="'+p[0]+'" y="'+(800-p[1])+'" width="'+w+'" height="'+p[1]+'" fill="#0d1631" stroke="#d6a935" stroke-opacity=".35"/><rect x="'+(p[0]+4)+'" y="'+(800-p[1]+10)+'" width="'+(w-8)+'" height="'+(p[1]-10)+'" fill="url(#w)" opacity=".55"/>';
+    if(p[1]>450){s+='<path d="M'+(p[0]+w/2-14)+' '+(800-p[1])+' l14 -34 l14 34z" fill="#d6a935"/>';}});
+  $('sky').innerHTML=s;
+})();
+
+/* map */
+function renderMap(){
+  const d=progress();
+  $('grid').innerHTML=CHAPTERS.map(function(c,i){
+    const st=cs(c.id),open=unlocked(i);
+    return '<button class="card deco '+(open?'':'lock ')+(st.done?'done':'')+'" data-i="'+i+'" '+(open?'':'disabled')+'><div class="n">'+String(c.id).padStart(2,'0')+'</div><h3>'+esc(c.title)+'</h3><div class="pl">'+esc(c.place)+'</div><div class="st">'+(st.done?'✓ CLEARED · '+st.score+'%':open?'▶ OPEN':'🔒 LOCKED')+'</div></button>';
+  }).join('');
+  $('grid').querySelectorAll('.card:not(.lock)').forEach(b=>b.onclick=()=>openChapter(+b.dataset.i));
+  $('certArea').innerHTML=d===CHAPTERS.length?'<div class="deco panel" style="text-align:center"><h2>THE LEDGER IS SAVED</h2><p>All nine chapters cleared · Overall grade '+overall()+'% ('+letter(overall())+')</p><button class="btn" id="certBtn">CLAIM YOUR CERTIFICATE</button></div>':'';
+  if($('certBtn'))$('certBtn').onclick=showCert;
+  view('vMap');
+}
+
+/* chapter */
+function openChapter(i){
+  cur=i;const c=CHAPTERS[i],st=cs(c.id);
+  $('story').innerHTML='<div class="place">CHAPTER '+c.id+' · '+esc(c.place)+' · RANK: '+esc(c.rank.toUpperCase())+'</div><h2>'+esc(c.title)+'</h2>'+c.story+'<h3>THE LESSON</h3>'+c.lesson+'<h3>YOUR TASK</h3><div class="task">'+c.task+'</div>';
+  $('code').value=st.code!=null?st.code:c.starter;
+  $('fname').textContent='chapter-'+c.id+'.js';
+  $('out').innerHTML='<span class="h">OUTPUT</span><div style="color:var(--mute);font-size:.9rem">Press Run to test your code.</div>';
+  $('hintArea').innerHTML='';updateButtons();view('vChap');
+}
+function updateButtons(){const st=cs(CHAPTERS[cur].id);$('solBtn').disabled=!(st.fails>=5||st.done);$('solBtn').title=st.fails>=5||st.done?'Reveal solution (costs points)':'Unlocks after 5 failed runs';}
+$('code').addEventListener('keydown',function(e){
+  if(e.key==='Tab'){e.preventDefault();const t=this,s=t.selectionStart;t.value=t.value.slice(0,s)+'  '+t.value.slice(t.selectionEnd);t.selectionStart=t.selectionEnd=s+2;}
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();run();}
+});
+$('code').addEventListener('input',function(){cs(CHAPTERS[cur].id).code=this.value;save();});
+
+let workerUrl=null;
+function runIsolated(code,helper,tests){
+  return new Promise(function(resolve){
+    try{
+      if(!workerUrl){workerUrl=URL.createObjectURL(new Blob([execTests.toString()+';self.onmessage=function(e){self.postMessage(execTests(e.data.code,e.data.helper,e.data.tests));};'],{type:'text/javascript'}));}
+      const w=new Worker(workerUrl);
+      const timer=setTimeout(function(){w.terminate();resolve({error:'Your code ran too long. Check for a loop that never ends.',results:[],logs:[]});},3000);
+      w.onmessage=function(e){clearTimeout(timer);w.terminate();resolve(e.data);};
+      w.onerror=function(){clearTimeout(timer);w.terminate();resolve(execTests(code,helper,tests));};
+      w.postMessage({code:code,helper:helper,tests:tests.map(t=>({desc:t.desc,expr:t.expr,expect:t.expect}))});
+    }catch(e){resolve(execTests(code,helper,tests));}
+  });
+}
+function fmtExp(v){if(v&&typeof v==='object'&&!Array.isArray(v)&&'approx' in v)return '≈ '+v.approx.toPrecision(6);return typeof v==='string'?JSON.stringify(v):JSON.stringify(v);}
+async function run(){
+  const c=CHAPTERS[cur],st=cs(c.id);st.code=$('code').value;
+  $('runBtn').disabled=true;$('runBtn').textContent='RUNNING…';
+  const r=await runIsolated(st.code,c.helper||'',c.tests);
+  $('runBtn').disabled=false;$('runBtn').textContent='▶ RUN (Ctrl+Enter)';
+  let html='<span class="h">OUTPUT</span>';
+  if(r.error){html+='<div class="err">'+esc(r.error)+'</div>';}
+  const res=r.results||[];let pass=0;
+  res.forEach(function(x,i){
+    if(x.ok)pass++;
+    html+='<div class="t-row '+(x.ok?'ok':'bad')+'">'+(x.ok?'✓ ':'✗ ')+esc(x.desc)+(!x.ok?'<small>'+(x.err?'Error: '+esc(x.err):'Expected '+esc(fmtExp(c.tests[i].expect))+' · Got '+esc(x.got))+'</small>':'')+'</div>';
+  });
+  if(r.logs&&r.logs.length){html+='<div class="logs">console.log →\n'+esc(r.logs.join('\n'))+'</div>';}
+  const all=!r.error&&res.length===c.tests.length&&pass===res.length;
+  html+='<div class="t-row" style="border:0;color:var(--gold2)">'+(r.error?'':pass+' / '+c.tests.length+' tests passed')+'</div>';
+  $('out').innerHTML=html;
+  if(all){
+    const first=!st.done;st.done=true;if(first||!st.score)st.score=scoreOf(st);save();progress();updateButtons();celebrate(first);
+  }else{st.fails++;save();updateButtons();
+    if(st.fails===3)$('hintArea').innerHTML='<div class="hintbox">NAT: "Stuck? Press <b>HINT</b> — each hint costs 5 points. After 5 failed runs the full solution unlocks."</div>';}
+}
+$('runBtn').onclick=run;
+$('resetBtn').onclick=function(){if(confirm('Reset this chapter\'s code to the starter?')){const c=CHAPTERS[cur];$('code').value=c.starter;cs(c.id).code=c.starter;save();}};
+$('hintBtn').onclick=function(){
+  const c=CHAPTERS[cur],st=cs(c.id);
+  if(st.hints>=3){$('hintArea').innerHTML='<div class="hintbox"><b>No more hints.</b> '+(st.fails>=5?'Try the SOLUTION button.':'Keep trying — you\'re close.')+'</div>';return;}
+  const n=st.hints;st.hints++;save();
+  $('hintArea').innerHTML='<div class="hintbox"><b>HINT '+(n+1)+' / 3</b> (−5 points)<br>'+esc(c.hints[n])+'</div>';
+};
+$('solBtn').onclick=function(){
+  const c=CHAPTERS[cur],st=cs(c.id);
+  if(!st.done&&!confirm('Reveal the solution? This costs 25 points on this chapter.'))return;
+  if(!st.done){st.sol=true;save();}
+  $('hintArea').innerHTML='<div class="hintbox"><b>SOLUTION</b> — read it, understand it, then type it in yourself.<pre style="margin-top:.5rem;white-space:pre-wrap">'+esc(c.solution)+'</pre></div>';
+};
+
+function celebrate(first){
+  const c=CHAPTERS[cur],st=cs(c.id),last=cur===CHAPTERS.length-1;
+  $('modalBody').innerHTML='<h2>CHAPTER CLEARED</h2><div class="score">'+st.score+'%</div><p style="text-align:center;color:var(--mute)">New rank: <b style="color:var(--gold2)">'+esc(c.rank)+'</b></p><div class="lore"><b>HISTORY · '+esc(c.lore.title)+'</b><p>'+esc(c.lore.text)+'</p></div><div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap"><button class="btn ghost" id="mStay">STAY HERE</button><button class="btn" id="mNext">'+(last?'CLAIM YOUR CERTIFICATE':'NEXT CHAPTER ▶')+'</button></div>';
+  $('modal').classList.remove('hidden');
+  $('mStay').onclick=()=>$('modal').classList.add('hidden');
+  $('mNext').onclick=function(){$('modal').classList.add('hidden');if(last){showCert();}else{openChapter(cur+1);}};
+}
+
+/* certificate + report */
+function reportText(){
+  let t='Student: '+state.name+'\nCourse: Black Belt Code — Fix the Grand Ledger\nDate: '+new Date().toLocaleString()+'\n\nSECTION GRADES\n';
+  CHAPTERS.forEach(function(c){const s=cs(c.id);t+='Chapter '+c.id+' — '+c.title+': '+s.score+'%  (failed runs: '+s.fails+', hints: '+s.hints+', solution viewed: '+(s.sol?'yes':'no')+')\n';});
+  t+='\nOVERALL GRADE: '+overall()+'% ('+letter(overall())+')\n';return t;
+}
+async function sendReport(){
+  const el=$('sendStatus');if(!el)return;
+  if(W3F_KEY==='YOUR_WEB3FORMS_ACCESS_KEY'){el.textContent='Report email not configured yet (add the Web3Forms access key).';console.warn('Black Belt Code: set W3F_KEY to enable emailed grade reports to '+REPORT_EMAIL);return;}
+  el.textContent='Sending your grade report to Block Wall Street…';
+  try{
+    const fd=new FormData();fd.append('access_key',W3F_KEY);fd.append('subject','Black Belt Code completion — '+state.name+' ('+overall()+'%)');fd.append('from_name','Black Belt Code');fd.append('name',state.name);fd.append('message',reportText());
+    const r=await fetch('https://api.web3forms.com/submit',{method:'POST',body:fd});const j=await r.json();
+    if(j.success){state.sent=true;save();el.textContent='✓ Grade report sent to Block Wall Street.';}else{el.textContent='Could not send report. Tap to retry.';el.style.cursor='pointer';el.onclick=sendReport;}
+  }catch(e){el.textContent='Could not send report (offline?). Tap to retry.';el.style.cursor='pointer';el.onclick=sendReport;}
+}
+function showCert(){
+  const o=overall();
+  const rows=CHAPTERS.map(c=>'<tr><td>'+c.id+'. '+esc(c.title)+'</td><td><b>'+cs(c.id).score+'%</b></td></tr>').join('');
+  $('certWrap').innerHTML='<div class="cert"><div class="bebas" style="letter-spacing:.3em;color:#6b4f0c">BLOCK WALL STREET · CHICAGO</div><h1>CERTIFICATE OF COMPLETION</h1><p>This certifies that</p><div class="nm">'+esc(state.name||'Ledger Clerk')+'</div><p>has completed <b>BLACK BELT CODE — Fix the Grand Ledger</b>,<br>a nine-chapter JavaScript course covering functions, probability &amp; expected value, loops, data records, hashing and ledger-chain verification.</p><table>'+rows+'</table><div class="big">OVERALL GRADE: '+o+'% · '+letter(o)+'</div><div class="sig"><div>Natoshi Stackamoto<br>Lead Instructor</div><div>'+new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'})+'<br>Date</div></div></div><div class="noprint" style="text-align:center;margin:1rem"><button class="btn" id="printBtn">PRINT / SAVE AS PDF</button> <button class="btn ghost" id="backMap">BACK TO MAP</button><p id="sendStatus" class="mono" style="color:var(--gold2);margin-top:.8rem;font-size:.85rem"></p></div>';
+  $('printBtn').onclick=()=>window.print();$('backMap').onclick=renderMap;
+  view('vCert');if(!state.sent)sendReport();else $('sendStatus').textContent='✓ Grade report already sent to Block Wall Street.';
+}
+
+/* nav */
+$('startBtn').onclick=function(){
+  const n=$('nameIn').value.trim();if(!n){$('nameIn').focus();$('nameIn').style.borderColor='var(--red)';return;}
+  state.name=n;save();renderMap();
+};
+$('mapBtn').onclick=renderMap;
+if(state.name){$('nameIn').value=state.name;$('startBtn').textContent='CONTINUE YOUR SHIFT';}
+$('nameIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('startBtn').click();});
+$('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').classList.add('hidden');});
+</script>
+</body>
+</html>
