@@ -138,6 +138,22 @@ tr.fresh td{background:rgba(217,180,74,.08)}
 <p><b>Ethereum-style wallets (0x…)</b> are read on Ethereum, Base, Optimism, Arbitrum, Polygon and Robinhood Chain through Blockscout. <b>Solana wallets</b> are read from a public Solana node and priced with DexScreener. Coins with no market price are counted but not valued. Wallets on BNB Chain and Avalanche are not covered yet.</p>
 <p>Every refresh is compared with the one before it, so you see new positions, sold-out positions and big changes in size. Your list is saved in this browser and, if you are signed in on the Account page, backed up to your account.</p></details>
 </div>
+<div class="card" id="bigCard">
+<h2>🐋 Big purchase alerts</h2>
+<div class="row">
+<label class="f">Show purchases of at least (USD)<input type="number" id="bMin" min="100" step="100" inputmode="numeric"></label>
+<label class="f">Look back<select id="bAge"><option value="24">24 hours</option><option value="168">7 days</option><option value="720">30 days</option></select></label>
+<div><button class="btn sec" id="bRef" type="button" style="width:100%">Check wallets now</button></div>
+</div>
+<div class="chips" id="bChips" aria-label="Quick amounts"></div>
+<div class="sum" id="bSum" style="margin:14px 0 0"></div>
+<div class="status" id="bStat" role="status" aria-live="polite"></div>
+<div class="card" style="margin:12px 0 0;padding:8px"><div class="tw" id="bFeed"></div></div>
+<details class="how"><summary>How purchases are found</summary>
+<p>You choose the dollar amount. Any buy at or above it, by any wallet you track, shows up here and on that wallet's card. Changing the amount re-filters instantly, no new scan needed.</p>
+<p>A purchase is a swap where the wallet received a coin and paid for it in the same transaction. Plain transfers in are not counted. Bitcoin and stablecoins are never shown, and the "Hide ETH / SOL / BNB" switch on the scanner tab applies here too. Ethereum-style wallets are read on Ethereum, Base, Optimism, Arbitrum, Polygon and Robinhood Chain (most recent 50 transfers per network). Solana wallets use the 20 most recent transactions.</p>
+<p>Dollar values are the amount received at the coin's current price, so treat them as close estimates. Buys that the scanner caught for the same wallet are included too. Press <b>Refresh all</b> or <b>Check wallets now</b> to look for new buys.</p></details>
+</div>
 <div class="w" id="wl"></div>
 </section>
 
@@ -202,7 +218,7 @@ var MAJOR={};'ETH WETH SOL WSOL BNB WBNB POL MATIC WMATIC AVAX WAVAX'.split(' ')
 function isBtc(sym){return /BTC/i.test(sym||'')}
 function blocked(sym,hideMaj){sym=String(sym||'').toUpperCase();return isBtc(sym)||STABLE[sym]||(hideMaj&&MAJOR[sym])}
 
-var cfg=Object.assign({chain:'solana',min:1000,pools:8,age:6,sort:'t',auto:false,maj:true,recent:[]},ls(K.cfg,{}));
+var cfg=Object.assign({chain:'solana',min:1000,pools:8,age:6,sort:'t',auto:false,maj:true,recent:[],bmin:5000,bage:168},ls(K.cfg,{}));
 function saveCfg(){ss(K.cfg,cfg)}
 
 /* ---------- formatting ---------- */
@@ -597,11 +613,111 @@ function diff(prev,cur){
  prev.pos.forEach(function(o){if(!cm[o.id]&&o.u>=50&&o.u>=0)out.push({k:'gone',t:'Sold out of '+o.s+' (was '+usd(o.u)+')'})});
  return out.slice(0,12);
 }
+/* ---------- big purchases by tracked wallets ---------- */
+var AGE_TXT={24:'24 hours',168:'7 days',720:'30 days'};
+function ageTxt(){return AGE_TXT[cfg.bage]||(cfg.bage+' hours')}
+async function buysEvm(a){
+ var out=[],okc=0;
+ await Promise.all(EVM_CH.map(function(c){
+  var base=c[1]+'/api/v2/addresses/'+a,empty=function(){return {items:[]}};
+  return Promise.all([jf(base+'/token-transfers?type=ERC-20&filter=to'),jf(base+'/token-transfers?type=ERC-20&filter=from').catch(empty),jf(base+'/transactions?filter=from').catch(empty)]).then(function(r){
+   okc++;var paid={};
+   (r[1].items||[]).forEach(function(x){paid[x.transaction_hash]=1});
+   (r[2].items||[]).forEach(function(x){if(x.hash&&+x.value>0)paid[x.hash]=1});
+   (r[0].items||[]).forEach(function(x){
+    var t=x.token||{};if(t.type&&t.type!=='ERC-20')return;
+    if(!x.to||normA(x.to.hash||'')!==normA(a)||!paid[x.transaction_hash])return;
+    var tot=x.total||{},dec=+(tot.decimals!=null?tot.decimals:t.decimals),rate=+t.exchange_rate,sym=t.symbol||'?';
+    if(!isFinite(dec)||tot.value==null||!(rate>0)||blocked(sym,false))return;
+    var u=Number(tot.value)/Math.pow(10,dec)*rate,ts=Date.parse(x.timestamp);
+    if(!(u>=100)||u>=5e9||!ts)return;
+    out.push({t:ts,n:c[0],s:sym,u:Math.round(u),h:x.transaction_hash})});
+  },function(){})}));
+ if(!okc)throw new Error('Could not read purchases. The block explorers did not answer.');
+ return out;
+}
+async function buysSol(a){
+ var sigs=await rpc('getSignaturesForAddress',[a,{limit:20}]),cut=Date.now()-31*DAY;
+ sigs=(sigs||[]).filter(function(g){return !g.err&&g.blockTime&&g.blockTime*1000>cut});
+ var gains=[],mints={};
+ for(var i=0;i<sigs.length;i+=4){
+  var part=await Promise.all(sigs.slice(i,i+4).map(function(g){
+   return rpc('getTransaction',[g.signature,{encoding:'jsonParsed',maxSupportedTransactionVersion:0}]).then(function(t){return {g:g,t:t}},function(){return null})}));
+  part.forEach(function(x){
+   if(!x||!x.t||!x.t.meta)return;var m=x.t.meta,d={},spent=false;
+   function amt(b){return +((b.uiTokenAmount||{}).uiAmount)||0}
+   (m.postTokenBalances||[]).forEach(function(b){if(b.owner===a)d[b.mint]=(d[b.mint]||0)+amt(b)});
+   (m.preTokenBalances||[]).forEach(function(b){if(b.owner===a)d[b.mint]=(d[b.mint]||0)-amt(b)});
+   Object.keys(d).forEach(function(k){if(d[k]<0)spent=true});
+   if(!spent){var keys=(x.t.transaction&&x.t.transaction.message&&x.t.transaction.message.accountKeys)||[];
+    for(var j=0;j<keys.length;j++){if((keys[j].pubkey||keys[j])===a){if(((m.preBalances||[])[j]||0)-((m.postBalances||[])[j]||0)>1e7)spent=true;break}}}
+   if(!spent)return;
+   Object.keys(d).forEach(function(k){if(d[k]>0){mints[k]=1;gains.push({t:x.g.blockTime*1000,h:x.g.signature,m:k,a:d[k]})}})});
+ }
+ var ml=Object.keys(mints),price={};
+ for(var k=0;k<ml.length;k+=30){
+  try{var arr=await jf('https://api.dexscreener.com/tokens/v1/solana/'+ml.slice(k,k+30).join(','));
+   (Array.isArray(arr)?arr:[]).forEach(function(p){var mm=p.baseToken&&p.baseToken.address,l=(p.liquidity&&+p.liquidity.usd)||0;
+    if(!mm||!p.priceUsd)return;if(!price[mm]||l>price[mm].l)price[mm]={l:l,p:+p.priceUsd,s:p.baseToken.symbol}})}catch(e){}
+ }
+ var out=[];
+ gains.forEach(function(g){var pr=price[g.m];if(!pr||pr.l<500||blocked(pr.s,false))return;
+  var u=g.a*pr.p;if(u>=100&&u<5e9)out.push({t:g.t,n:'solana',s:pr.s||'?',u:Math.round(u),h:g.h})});
+ return out;
+}
+function bKey(b){return String(b.h).toLowerCase()+'|'+String(b.s).toUpperCase()+'|'+b.n}
+async function refreshBuys(w){
+ var first=!w.bt,list=isEvm(w.a)?await buysEvm(w.a):await buysSol(w.a),old={},now=Date.now(),seen={};
+ (w.buys||[]).forEach(function(b){old[bKey(b)]=b});
+ list.forEach(function(b){var k=bKey(b);seen[k]=1;var o=old[k];if(o&&o.f)b.f=o.f;else if(!o&&!first)b.f=now});
+ var keep=Object.keys(old).filter(function(k){return !seen[k]}).map(function(k){return old[k]});
+ w.buys=list.concat(keep).filter(function(b){return b.t>now-31*DAY}).sort(function(x,y){return y.t-x.t}).slice(0,25);
+ w.bt=now;delete w.bnote;
+}
+function wBuyList(w){
+ var a=normA(w.a),seen={},out=[];
+ tape.forEach(function(e){if(normA(e.w)!==a)return;var b={t:e.t,n:e.n,s:e.s,u:e.u,h:e.h};seen[bKey(b)]=1;out.push(b)});
+ (w.buys||[]).forEach(function(b){if(!seen[bKey(b)]){seen[bKey(b)]=1;out.push(b)}});
+ return out;
+}
+function bigOf(w){
+ var cut=Date.now()-cfg.bage*3600e3;
+ return wBuyList(w).filter(function(b){return b.t>=cut&&b.u>=cfg.bmin&&!blocked(b.s,cfg.maj)}).sort(function(x,y){return y.t-x.t});
+}
+function txLink(b){var n=NETS[b.n];return n&&n.tx?' · <a target="_blank" rel="noopener" href="'+esc(n.tx+b.h)+'">tx ↗</a>':''}
+function renderBuys(){
+ var el=$('bFeed');if(!el)return;
+ $('bChips').innerHTML=[1000,5000,10000,25000,100000].map(function(v){return '<button type="button" class="chip" data-bm="'+v+'">'+usd(v)+'</button>'}).join('');
+ if(!wallets.length){$('bSum').innerHTML='';status($('bStat'),'');el.innerHTML='<div class="empty">Track a wallet above and its big purchases will show up here.</div>';return}
+ var rows=[],last=0,checked=0;
+ wallets.forEach(function(w){if(w.bt){checked++;last=Math.max(last,w.bt)}bigOf(w).forEach(function(b){rows.push({b:b,w:w})})});
+ rows.sort(function(x,y){return y.b.t-x.b.t});
+ var tot=0,big=0,ws={};rows.forEach(function(r){tot+=r.b.u;if(r.b.u>big)big=r.b.u;ws[normA(r.w.a)]=1});
+ $('bSum').innerHTML=[['Purchases',rows.length],['Total bought',usd(tot)],['Biggest single buy',usd(big)],['Wallets buying',Object.keys(ws).length+' of '+wallets.length]]
+  .map(function(x){return '<div class="k"><b>'+esc(x[1])+'</b><span>'+x[0]+'</span></div>'}).join('');
+ if(!$('bStat').firstChild||!$('bStat').querySelector('.spin'))status($('bStat'),checked?'Wallets last checked '+ago(last)+'. Showing buys of '+usd(cfg.bmin)+' or more from the last '+ageTxt()+'.':'');
+ if(!rows.length){el.innerHTML='<div class="empty">'+(checked?'No purchases of '+usd(cfg.bmin)+' or more in the last '+ageTxt()+'. Try a lower amount or a longer look back.':'Press <b>Check wallets now</b> to load recent purchases.')+'</div>';return}
+ el.innerHTML='<table><thead><tr><th>When</th><th>Wallet</th><th>Coin</th><th>Network</th><th class="r">Purchase</th><th></th></tr></thead><tbody>'
+  +rows.slice(0,100).map(function(r){var b=r.b,fresh=b.f&&Date.now()-b.f<30*60e3;
+   return '<tr'+(fresh?' class="fresh"':'')+'><td title="'+esc(new Date(b.t).toLocaleString())+'">'+ago(b.t)+(fresh?' <span class="badge y">NEW</span>':'')+'</td>'
+   +'<td><b>'+esc(r.w.l||short(r.w.a))+'</b></td><td><b>'+esc(b.s)+'</b></td><td><span class="badge">'+esc((NETS[b.n]||{}).n||b.n)+'</span></td>'
+   +'<td class="r"><b class="up">'+usd(b.u)+'</b>'+(b.u>=25000?' 🐋':'')+'</td><td>'+(txLink(b).replace(' · ',''))+'</td></tr>'}).join('')
+  +'</tbody></table>';
+}
+$('bMin').value=cfg.bmin;$('bAge').value=String(cfg.bage);
+$('bMin').addEventListener('input',function(){var v=+$('bMin').value;if(v>=100){cfg.bmin=v;saveCfg();renderBuys();renderWallets()}});
+$('bMin').addEventListener('change',function(){var v=+$('bMin').value;if(!(v>=100)){v=5000}cfg.bmin=v;$('bMin').value=v;saveCfg();renderBuys();renderWallets()});
+$('bAge').onchange=function(){cfg.bage=+$('bAge').value;saveCfg();renderBuys();renderWallets()};
+$('bChips').addEventListener('click',function(e){var b=e.target.closest('[data-bm]');if(!b)return;cfg.bmin=+b.getAttribute('data-bm');$('bMin').value=cfg.bmin;saveCfg();renderBuys();renderWallets()});
+$('bRef').onclick=function(){$('refAll').click()};
+
 async function refreshW(w){
  var r=isEvm(w.a)?await loadEvm(w.a):await loadSol(w.a);
  var snap=summarize(r);
  if(w.snap&&Date.now()-w.snap.ts>60000){w.prev=w.snap}
- w.snap=snap;w.ch=diff(w.prev,snap);return w;
+ w.snap=snap;w.ch=diff(w.prev,snap);
+ try{await refreshBuys(w)}catch(e){w.bnote=e.message}
+ return w;
 }
 async function addWallet(a,label,fromModal){
  a=a.trim();var st=$('tStat');
@@ -622,13 +738,17 @@ $('refAll').onclick=async function(){
  b.disabled=false;status($('tStat'),'Refreshed '+new Date().toLocaleTimeString()+(bad?' · '+bad+' could not be read':''),bad>0);
 };
 function renderWallets(){
- var el=$('wl');
+ var el=$('wl');renderBuys();
  if(!wallets.length){el.innerHTML='<div class="card empty" style="grid-column:1/-1">No wallets yet. Paste an address above, or tap a 👛 wallet in the scanner.</div>';return}
  el.innerHTML=wallets.map(function(w,i){
-  var s=w.snap,evm=isEvm(w.a),seen=tape.filter(function(e){return normA(e.w)===normA(w.a)}),big=seen.reduce(function(m,e){return Math.max(m,e.u)},0);
+  var s=w.snap,evm=isEvm(w.a),seen=bigOf(w),big=seen.reduce(function(m,e){return Math.max(m,e.u)},0);
   var h='<div class="wc"><input class="lb" data-lb="'+i+'" value="'+esc(w.l||'')+'" placeholder="Add a nickname" maxlength="40" aria-label="Nickname">'
    +'<div class="mono mut">'+esc(w.a)+'</div><div class="badges"><span class="badge b">'+(evm?'EVM':'Solana')+'</span>'
-   +(seen.length?' <span class="badge y">'+seen.length+' big buy'+(seen.length>1?'s':'')+' seen, largest '+usd(big)+'</span>':'')+'</div>';
+   +(seen.length?' <span class="badge y">'+seen.length+' buy'+(seen.length>1?'s':'')+' of '+usd(cfg.bmin)+'+, largest '+usd(big)+'</span>':'')+'</div>'
+   +(seen.length?'<div class="chg"><b>Big purchases · last '+ageTxt()+'</b>'+seen.slice(0,w.openB?25:3).map(function(b){return '<div class="up">▲ <b>'+usd(b.u)+'</b> of '+esc(b.s)+' · '+esc((NETS[b.n]||{}).n||b.n)+' · '+ago(b.t)+txLink(b)+'</div>'}).join('')
+    +(seen.length>3?'<button class="btn sec sm" type="button" data-openb="'+i+'" style="margin-top:6px">'+(w.openB?'Show fewer':'Show all '+seen.length)+'</button>':'')+'</div>'
+    :(w.bt?'<div class="chg mut">No purchases of '+usd(cfg.bmin)+' or more in the last '+ageTxt()+'.</div>':''))
+   +(w.bnote?'<div class="mut" style="font-size:12px">'+esc(w.bnote)+'</div>':'');
   if(!s)h+='<div class="mut">Not read yet. Press Refresh.</div>';
   else{
    h+='<div class="tot">'+usd(s.total)+'</div><div class="mut" style="font-size:12px">Checked '+ago(s.ts)+' · '+s.n+' priced position'+(s.n===1?'':'s')+(s.unpriced?' · '+s.unpriced+' coins without a price'+(s.unpriced?' (not counted)':''):'')+(s.note?' · '+esc(s.note):'')+'</div>';
@@ -646,6 +766,7 @@ function renderWallets(){
 $('wl').addEventListener('click',async function(e){
  var t=e.target;
  if(t.hasAttribute('data-rm')){var i=+t.getAttribute('data-rm');if(t.getAttribute('data-sure')==='1'){wallets.splice(i,1);saveW();renderWallets()}else{t.setAttribute('data-sure','1');t.textContent='Tap again to remove';setTimeout(function(){if(t.isConnected){t.removeAttribute('data-sure');t.textContent='Remove'}},3000)}return}
+ if(t.hasAttribute('data-openb')){var wb=wallets[+t.getAttribute('data-openb')];wb.openB=!wb.openB;renderWallets();return}
  if(t.hasAttribute('data-open')){var w=wallets[+t.getAttribute('data-open')];w.open=!w.open;renderWallets();return}
  if(t.hasAttribute('data-ref')){var w2=wallets[+t.getAttribute('data-ref')];t.disabled=true;status($('tStat'),'Reading '+short(w2.a)+'…',false,true);
   try{await refreshW(w2);status($('tStat'),'Updated '+short(w2.a)+'.')}catch(er){status($('tStat'),er.message,true)}saveW();renderWallets()}
