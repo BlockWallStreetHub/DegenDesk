@@ -467,15 +467,15 @@ nav .hint{font-size:12.5px !important}
       <label>Add ETH when health factor rises (%)<input id="mStep" type="number" step="1" min="1" value="15" style="width:170px"></label>
       <label>Assumed market move for sizing (%)<input id="mStress" type="number" step="1" min="1" max="90" value="20" style="width:170px"></label>
     </div>
-    <p class="note">Each account below gets an AI Manager panel. Set each account's <b>reference health factor</b> in the "Accounts to watch" list above. The "rises 15%" rule is measured from that number.</p>
+    <p class="note">Each account below gets an AI Manager panel, including your Morpho, Euler, Kamino and Jupiter Lend loans. Set the <b>reference health factor</b> for Aave accounts in the "Accounts to watch" list above, and for the others on their own card. The "rises 15%" rule is measured from that number.</p>
     <details>
       <summary>How the AI Manager thinks</summary>
-      <p>It is a set of rules written from your playbook, not a model that predicts prices. It reads your live Aave position, applies the rules below, and explains the result in plain words.</p>
+      <p>It is a set of rules written from your playbook, not a model that predicts prices. It reads your live lending position, applies the rules below, and explains the result in plain words.</p>
       <ul>
         <li><b>Secure the floor.</b> It asks what your health factor would be if the market fell by the assumed move. If that is under your floor, it works out how much volatile collateral to swap into stablecoin to hold the floor.</li>
         <li><b>Add ETH.</b> When your health factor is 15% above your reference, it works out how much stablecoin collateral you could swap into ETH and still hold the floor through that same market move.</li>
         <li><b>Debt swap.</b> A debt swap turns part of your stablecoin borrow into a borrow of BTC, ETH, AVAX, ARB or OP, depending on the network. Your debt balance then moves with that coin's price. If it falls, you owe less (like a short). If it rises, you owe more and your health factor falls. The manager says it seems to be the best time when a coin has lost both the weekly and the monthly 20 EMA, and only lists coins that Aave lets you borrow on that network.</li>
-        <li><b>Euler.</b> Euler lets you swap both collateral and debt from its borrow screen, so the same playbook (collateral into stablecoin to hold the floor, debt swaps) applies to Euler loans. Euler accounts in the list below get a short note on each row, and your question to the Lending Manager includes them.</li>
+        <li><b>Euler.</b> Euler lets you swap both collateral and debt from its borrow screen, so the same playbook (collateral into stablecoin to hold the floor, debt swaps) applies to Euler loans. Euler loans get the same full card and AI Manager as Aave, and your question to the Lending Manager includes them.</li>
         <li><b>Exit.</b> If you already owe a volatile coin and it climbs back above its weekly 20 EMA, it suggests swapping that debt back to stablecoin.</li>
         <li>New signals also trigger your alerts (email, phone push, Discord, Telegram) once, when they first appear.</li>
       </ul>
@@ -484,7 +484,7 @@ nav .hint{font-size:12.5px !important}
 
   <div id="results"></div>
 
-  <p class="note">How it reads: health factor and totals come straight from the Aave Pool contract; per-asset balances, liquidation thresholds and prices come from Aave's data provider and price oracle. A liquidation price is the price at which that one asset alone would push health factor to 1.0, with everything else held at today's price. The stress slider moves all non-stablecoin assets down together, which is closer to how a real crash works. Only assets that have a collateral factor on Aave count toward liquidation, and that includes tokens like ARB, OP and AAVE on the networks where Aave lists them. Assets you supplied that have no collateral factor are shown in a separate table. On Ethereum this reads the main Aave V3 market. Price history for the 20 EMA comes from CryptoCompare, with Coinbase as a backup. Not financial advice.</p>
+  <p class="note">How it reads: health factor and totals come straight from the Aave Pool contract; per-asset balances, liquidation thresholds and prices come from Aave's data provider and price oracle. A liquidation price is the price at which that one asset alone would push health factor to 1.0, with everything else held at today's price. The stress slider moves all non-stablecoin assets down together, which is closer to how a real crash works. Only assets that have a collateral factor on Aave count toward liquidation, and that includes tokens like ARB, OP and AAVE on the networks where Aave lists them. Assets you supplied that have no collateral factor are shown in a separate table. On Ethereum this reads the main Aave V3 market. Price history for the 20 EMA comes from CryptoCompare, with Coinbase as a backup. Morpho, Euler, Kamino and Jupiter Lend cards use each protocol's own data feed; Kamino per-asset liquidation prices and Jupiter health factors are estimates. Not financial advice.</p>
   <section class="panel" id="liqPanel">
     <h2>Liquidation record</h2>
     <p class="note">Watches every account above for an Aave liquidation (Aave V3, including Instadapp DSA accounts). When one happens it sends an alert and keeps a permanent line here: what was seized, what debt it repaid, and the penalty.</p>
@@ -566,7 +566,7 @@ nav .hint{font-size:12.5px !important}
           <h3>Your holdings <button class="btn ghost" id="pRefresh">Refresh prices</button></h3>
           <div class="frow"><label>Ticker<input id="pSym" placeholder="BTC" style="width:100px"></label><label>Amount<input id="pAmt" type="number" min="0" step="any" placeholder="0.5" style="width:130px"></label><label>Price, only if not found<input id="pPx" type="number" min="0" step="any" placeholder="optional" style="width:130px"></label><button class="btn gold" id="pAdd">Add</button></div>
           <div id="pHold"></div>
-          <h3 style="margin-top:16px">Aave accounts <span class="note" style="font-weight:400">From the Lending Account Manager</span></h3>
+          <h3 style="margin-top:16px">Lending accounts <span class="note" style="font-weight:400">From the Lending Account Manager</span></h3>
           <div id="pAcct"></div>
           <div class="note" id="pPxStatus" style="margin-top:8px"></div>
         </div>
@@ -582,7 +582,7 @@ nav .hint{font-size:12.5px !important}
       </div>
       <div class="cards" id="pCards"></div>
       <div class="box"><h3>Account value over time <span id="pLegend"></span></h3><div id="pChart"></div></div>
-      <div class="box" id="pHfBox" style="margin-top:14px" hidden><h3>Aave health factor over time <select id="pHfSel" style="max-width:260px"></select></h3><div id="pHfChart"></div></div>
+      <div class="box" id="pHfBox" style="margin-top:14px" hidden><h3>Health factor over time <select id="pHfSel" style="max-width:260px"></select></h3><div id="pHfChart"></div></div>
       <div class="box" style="margin-top:14px"><h3>Price swing for each asset <button class="btn ghost" id="pReset">Reset to the all-assets move</button></h3>
         <p class="note">Type a target price or a percent. An asset you change here stops following the all-assets slider.</p>
         <div style="overflow:auto"><table><thead><tr><th>Asset</th><th>Price now</th><th>Target price on the date</th><th>Move (%)</th><th></th></tr></thead><tbody id="pAssets"></tbody></table></div>
@@ -591,7 +591,7 @@ nav .hint{font-size:12.5px !important}
         <div style="overflow:auto"><table><thead><tr><th>Scenario</th><th>Price move</th><th>Value on the date</th><th>Change</th><th>Lowest health factor</th><th>Result</th></tr></thead><tbody id="pScenBody"></tbody></table></div>
       </div>
       <details class="how"><summary>How this works, and what it leaves out</summary><ul>
-        <li><b>Account value</b> is your spot holdings plus each ticked Aave account's collateral minus its debt, priced at the scenario's price on each day. Stablecoins stay at $1.</li>
+        <li><b>Account value</b> is your spot holdings plus each ticked lending account's collateral minus its debt, priced at the scenario's price on each day. Stablecoins stay at $1.</li>
         <li><b>Health factor</b> uses each collateral's liquidation threshold as Aave reports it today: threshold-weighted collateral divided by debt. Below 1.00 means liquidation.</li>
         <li><b>Path.</b> A steady move compounds evenly each day until it lands on your target. The crash and rally paths add a swing in the middle that fades by the end date.</li>
         <li><b>Left out.</b> Collateral and debt amounts stay as they are today: no new deposits, repayments, swaps, supply interest, fees or partial liquidation. Debt interest is one flat rate you choose. Prices cannot be forecast, so read this as "what if", not as a prediction.</li>
@@ -646,7 +646,7 @@ const TOOLS=[
  {id:'derivesim',n:'Derive Trade Simulator',g:'Build',d:'Model any Derive options or perp trade and see the outcome.',page:'derive-simulator-bwsddp.html',nokey:1,kw:'derive options simulator black scholes strategy straddle condor collar perp'},
  {id:'desk',n:'Overview',g:'Desk',d:'Prices, your positions, pegs, news and X in one screen.',kw:'home dashboard summary start'},
  {id:'risk',n:'Lending Account Manager',g:'Risk',d:'Health factor and liquidation risk for Aave, Instadapp, Morpho, Euler, Kamino and Jupiter Lend, plus the AI Manager.',kw:'euler morpho fluid kamino jupiter jup lend lending aave health factor liquidation instadapp margin call ai manager debt swap collateral'},
- {id:'port',n:'Portfolio Simulator',g:'Risk',d:'Project your holdings and Aave accounts to a future date under price moves you choose.',kw:'portfolio simulator scenario projection what if calendar price swing holdings net worth'},
+ {id:'port',n:'Portfolio Simulator',g:'Risk',d:'Project your holdings and lending accounts to a future date under price moves you choose.',kw:'portfolio simulator scenario projection what if calendar price swing holdings net worth'},
  {id:'pegs',n:'Stablecoin Pegs',g:'Risk',d:'Watch USDT, USDC, DAI and others for a slip off $1.',kw:'depeg usdt usdc dai stable peg'},
  {id:'ind',n:'Indicators',g:'Alerts',d:'Health factor, EMA crosses, divergences and liquidations, with your own tokens.',kw:'alerts indicators ema 20 50 100 200 divergence rsi liquidations perps top 100 add token contract ticker health factor 1.02'},
  {id:'trend',n:'Trending Coins',g:'Markets',d:'Trending Coin Scanner on GeckoTerminal and DexScreener.',url:'srcdoc',doc:'trending',kw:'trending scanner dex geckoterminal dexscreener new tokens'},
@@ -886,15 +886,15 @@ function renderDeskNews(){
 
 /* ---------- positions on the overview ---------- */
 function renderDeskPos(){
-  const el=$('deskPos'); if(!DD.accounts){ el.innerHTML='<div class="empty">The position reader did not start (the ethers library may be blocked). Open the Lending Account Manager for details.</div>'; return; }
-  const list=DD.accounts();
-  if(!list.length){ el.innerHTML='<div class="empty">No accounts yet. <a data-go="risk" href="#risk">Add an Aave wallet or Instadapp DSA address</a> to see its health factor here.</div>'; return; }
+  const el=$('deskPos'); if(!DD.cardAccounts){ el.innerHTML='<div class="empty">The position reader did not start (the ethers library may be blocked). Open the Lending Account Manager for details.</div>'; return; }
+  const list=DD.cardAccounts();
+  if(!list.length){ el.innerHTML='<div class="empty">No accounts yet. <a data-go="risk" href="#risk">Add a lending account</a> to see its health factor here.</div>'; return; }
   const st=DD.state();
   el.innerHTML=list.map(({acc,res})=>{
     if(!res) return '<div class="rowline"><b>'+esc(acc.label||acc.addr)+'</b><small>Waiting for first read...</small></div>';
     if(res.error) return '<div class="rowline"><b>'+esc(acc.label||acc.addr)+'</b><span class="err">'+esc(String(res.error).slice(0,80))+'</span></div>';
     const a=res.a, hf=a.hf, lv=!isFinite(hf)?'ok':hf<=st.danger?'dn':hf<=st.warn?'warn':'ok';
-    return '<div class="rowline"><span><b>'+esc(acc.label||acc.addr)+'</b> <small>'+esc(acc.net)+'</small></span><span><span class="hf '+(lv==='dn'?'dn':lv==='ok'?'up':'')+'" style="'+(lv==='warn'?'color:var(--warn)':'')+'">'+(isFinite(hf)?hf.toFixed(2):'no debt')+'</span> <small>HF</small></span></div><div class="rowline" style="padding-top:0"><small>Collateral $'+Math.round(a.totalColl).toLocaleString()+'</small><small>Debt $'+Math.round(a.totalDebt).toLocaleString()+'</small></div>';
+    return '<div class="rowline"><span><b>'+esc(acc.label||acc.addr)+'</b> <small>'+esc(acc.netLabel||acc.net)+'</small></span><span><span class="hf '+(lv==='dn'?'dn':lv==='ok'?'up':'')+'" style="'+(lv==='warn'?'color:var(--warn)':'')+'">'+(isFinite(hf)?hf.toFixed(2):'no debt')+'</span> <small>HF</small></span></div><div class="rowline" style="padding-top:0"><small>Collateral $'+Math.round(a.totalColl).toLocaleString()+'</small><small>Debt $'+Math.round(a.totalDebt).toLocaleString()+'</small></div>';
   }).join('');
 }
 function renderDeskLiq(){
@@ -905,13 +905,14 @@ function renderDeskLiq(){
 }
 function syncSys(){
   if(!DD.accounts){ $('sysDot').className='dot'; $('sysTxt').textContent='Reader off'; return; }
-  const list=DD.accounts(), st=DD.state(); let worst=0, any=false;
+  const list=(DD.cardAccounts||DD.accounts)(), st=DD.state(); let worst=0, any=false;
   list.forEach(({res})=>{ if(res&&res.a){ any=true; const hf=res.a.hf; const l=!isFinite(hf)?0:hf<=st.danger?2:hf<=st.warn?1:0; worst=Math.max(worst,l);} });
   $('sysDot').className='dot '+(!any?'':worst===2?'danger':worst===1?'warn':'ok');
   $('sysTxt').textContent=!list.length?'No accounts':!any?'Reading...':worst===2?'DANGER':worst===1?'Caution':'All safe';
   const b=$('bd-risk'); b.className='bd '+(worst===2?'danger':worst===1?'warn':'');
 }
 document.addEventListener('dd:refresh',()=>{ syncSys(); if(cur==='desk'){ renderDeskPos(); renderDeskLiq(); } });
+document.addEventListener('dd:cards',()=>{ if(cur==='desk') renderDeskPos(); });
 
 /* ---------- news wiring ---------- */
 function wireNews(){
@@ -1197,7 +1198,7 @@ const PS=S.port;
 const STABLES=new Set('USDC USDT DAI GHO USDS USDE FRAX LUSD PYUSD CRVUSD USDC.E USDT0 USDBC FDUSD TUSD USD'.split(' '));
 const ALIAS={'WETH':'ETH','WETH.E':'ETH','WBTC':'BTC','WBTC.E':'BTC','BTC.B':'BTC','CBBTC':'BTC','WAVAX':'AVAX'};
 const nsym=s=>{ s=String(s||'').trim().toUpperCase().replace(/^\$/,''); return ALIAS[s]||s; };
-const isSt=s=>STABLES.has(s);
+const isSt=s=>STABLES.has(s)||/USD|DAI|FRAX|GHO/i.test(s);
 const PP={prices:{},at:0,src:'',busy:false,miss:[]};
 const DAY=864e5;
 const today0=()=>{ const d=new Date(); d.setHours(0,0,0,0); return d; };
@@ -1210,7 +1211,7 @@ const dlab=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'nu
 const PCOL=['#ffb020','#3fbf7f','#4da3ff','#c084fc'];
 if(!PS.date) PS.date=isoD(new Date(today0().getTime()+90*DAY));
 
-function pAccts(){ if(!DD.accounts) return []; return DD.accounts().filter(({res})=>res&&res.a&&!res.error).map(({acc,res})=>({key:acc.net+':'+String(acc.addr||acc.label).toLowerCase(),label:acc.label||(String(acc.addr||'').slice(0,6)+'...'+String(acc.addr||'').slice(-4)),net:acc.net,a:res.a})); }
+function pAccts(){ if(!DD.cardAccounts) return []; return DD.cardAccounts().filter(({res})=>res&&res.a&&!res.error).map(({acc,res})=>({key:acc.key||(acc.net+':'+String(acc.addr||acc.label).toLowerCase()),label:acc.label||(String(acc.addr||'').slice(0,6)+'...'+String(acc.addr||'').slice(-4)),net:acc.netLabel||acc.net,a:res.a})); }
 function pSyms(){ const s=new Set(); PS.hold.forEach(h=>s.add(nsym(h.sym))); pAccts().filter(x=>PS.inc[x.key]!==false).forEach(x=>{ x.a.colls.forEach(c=>s.add(nsym(c.sym))); x.a.debts.forEach(d=>s.add(nsym(d.sym))); (x.a.ignored||[]).forEach(c=>s.add(nsym(c.sym))); }); s.delete(''); return [...s]; }
 function pPrice(sym){
   if(isSt(sym)) return 1; if(PP.prices[sym]!=null) return PP.prices[sym];
@@ -1292,28 +1293,28 @@ function pChart(id,dates,series,o){
 function pRows(){ return pSyms().map(s=>({s,px:pPrice(s),st:isSt(s)})); }
 function renderPortInputs(){
   if(!$('pHold')) return;
-  $('pHold').innerHTML=PS.hold.length?PS.hold.map((h,i)=>{ const s=nsym(h.sym), p=pPrice(s); return '<div class="rowline"><span><b>'+esc(s)+'</b> <small>'+esc(h.amt)+' coins</small></span><span class="mono">'+(p?usd((+h.amt||0)*p):'<span class="err">no price</span>')+' <button class="btn ghost" data-prm="'+i+'" aria-label="Remove '+esc(s)+'">Remove</button></span></div>'; }).join(''):'<div class="empty">Nothing added yet. Type a ticker and an amount above, or tick an Aave account below.</div>';
+  $('pHold').innerHTML=PS.hold.length?PS.hold.map((h,i)=>{ const s=nsym(h.sym), p=pPrice(s); return '<div class="rowline"><span><b>'+esc(s)+'</b> <small>'+esc(h.amt)+' coins</small></span><span class="mono">'+(p?usd((+h.amt||0)*p):'<span class="err">no price</span>')+' <button class="btn ghost" data-prm="'+i+'" aria-label="Remove '+esc(s)+'">Remove</button></span></div>'; }).join(''):'<div class="empty">Nothing added yet. Type a ticker and an amount above, or tick a lending account below.</div>';
   const ac=pAccts();
-  $('pAcct').innerHTML=ac.length?ac.map(x=>{ const h=x.a.hf; return '<div class="rowline"><label style="flex-direction:row;align-items:center;gap:8px;color:var(--text)"><input type="checkbox" data-pinc="'+esc(x.key)+'"'+(PS.inc[x.key]!==false?' checked':'')+'><b>'+esc(x.label)+'</b> <small>'+esc(x.net)+'</small></label><span class="mono">Net '+usd(x.a.totalColl-x.a.totalDebt)+' &middot; health '+(isFinite(h)?h.toFixed(2):'no debt')+'</span></div>'; }).join(''):'<div class="empty">No Aave accounts read yet. <a data-go="risk" href="#risk">Add one in the Lending Account Manager</a> and it will appear here with its collateral and debt.</div>';
+  $('pAcct').innerHTML=ac.length?ac.map(x=>{ const h=x.a.hf; return '<div class="rowline"><label style="flex-direction:row;align-items:center;gap:8px;color:var(--text)"><input type="checkbox" data-pinc="'+esc(x.key)+'"'+(PS.inc[x.key]!==false?' checked':'')+'><b>'+esc(x.label)+'</b> <small>'+esc(x.net)+'</small></label><span class="mono">Net '+usd(x.a.totalColl-x.a.totalDebt)+' &middot; health '+(isFinite(h)?h.toFixed(2):'no debt')+'</span></div>'; }).join(''):'<div class="empty">No lending accounts read yet. <a data-go="risk" href="#risk">Add one in the Lending Account Manager</a> and it will appear here with its collateral and debt.</div>';
   const rows=pRows();
   $('pAssets').innerHTML=rows.length?rows.map(r=>{ const cust=PS.move[r.s]!=null, mv=r.st?0:(cust?PS.move[r.s]:PS.global), tp=r.px!=null?r.px*(1+mv/100):null;
     return '<tr><td><b>'+esc(r.s)+'</b>'+(r.st?' <span class="tag mut">stable</span>':cust?' <span class="tag warn">custom</span>':'')+'</td><td class="mono">'+(r.px!=null?pxf(r.px):'<span class="err">enter a price</span>')+'</td>'+
-      (r.st?'<td colspan="3" class="note">Held at $1</td>':'<td><input type="number" step="any" data-ptp="'+esc(r.s)+'" value="'+(tp!=null?+tp.toPrecision(6):'')+'" style="width:120px" aria-label="Target price for '+esc(r.s)+'"></td><td><input type="number" step="1" data-pmv="'+esc(r.s)+'" value="'+(+mv.toFixed(1))+'" style="width:90px" aria-label="Percent move for '+esc(r.s)+'"></td><td>'+(cust?'<button class="btn ghost" data-pclr="'+esc(r.s)+'">Use all-assets move</button>':'')+'</td>')+'</tr>'; }).join(''):'<tr><td colspan="5" class="empty">Add holdings or an Aave account to see assets here.</td></tr>';
+      (r.st?'<td colspan="3" class="note">Held at $1</td>':'<td><input type="number" step="any" data-ptp="'+esc(r.s)+'" value="'+(tp!=null?+tp.toPrecision(6):'')+'" style="width:120px" aria-label="Target price for '+esc(r.s)+'"></td><td><input type="number" step="1" data-pmv="'+esc(r.s)+'" value="'+(+mv.toFixed(1))+'" style="width:90px" aria-label="Percent move for '+esc(r.s)+'"></td><td>'+(cust?'<button class="btn ghost" data-pclr="'+esc(r.s)+'">Use all-assets move</button>':'')+'</td>')+'</tr>'; }).join(''):'<tr><td colspan="5" class="empty">Add holdings or a lending account to see assets here.</td></tr>';
   $('pGlob').value=PS.global; $('pGlobN').value=PS.global; $('pDate').value=PS.date; $('pShape').value=PS.shape; $('pSwing').value=PS.swing; $('pApr').value=PS.apr; $('pSwingL').style.display=(PS.shape==='dip'||PS.shape==='rally')?'':'none';
   const miss=PP.miss; $('pPxStatus').innerHTML=PP.busy?'Loading prices...':PP.at?('Prices from '+esc(PP.src||'none')+' at '+new Date(PP.at).toLocaleTimeString()+'.'+(miss.length?' <span class="err">No price found for '+esc(miss.join(', '))+'. Enter one in the table below.</span>':'')):'Prices load when you add an asset.';
 }
 function renderPortResults(){
   if(!$('pCards')) return; const r=pSim(pCur()); PS._last=r;
   const has=r.syms.length&&(PS.hold.length||r.accts.length);
-  if(!has){ $('pCards').innerHTML='<div class="pc" style="grid-column:1/-1"><small>Start here</small><div class="empty">Add a holding or tick an Aave account. Then choose the price move and a date.</div></div>'; $('pChart').innerHTML=''; $('pHfChart').innerHTML=''; $('pScenBody').innerHTML=''; $('pHfBox').hidden=true; return; }
+  if(!has){ $('pCards').innerHTML='<div class="pc" style="grid-column:1/-1"><small>Start here</small><div class="empty">Add a holding or tick a lending account. Then choose the price move and a date.</div></div>'; $('pChart').innerHTML=''; $('pHfChart').innerHTML=''; $('pScenBody').innerHTML=''; $('pHfBox').hidden=true; return; }
   const t0=r.total[0], t1=r.total[r.N], ch=t1-t0, chp=t0>0?ch/t0:null; let mi=0; r.total.forEach((v,i)=>{ if(v<r.total[mi]) mi=i; });
   const cls=ch>=0?'up':'dn', hf0=r.accts.map(x=>r.hf[x.key][0]).filter(isFinite), hfE=r.accts.map(x=>r.hf[x.key][r.N]).filter(isFinite);
   let floor=1.02; try{ if(typeof DD.state==='function'){ const st=DD.state(); if(st&&+st.floor>0) floor=+st.floor; } }catch(e){}
-  let c='<div class="pc"><small>Account value today</small><div class="v">'+usd(t0)+'</div><div class="c note">spot '+usd(r.spot[0])+' &middot; Aave net '+usd(r.aave[0])+'</div></div>';
+  let c='<div class="pc"><small>Account value today</small><div class="v">'+usd(t0)+'</div><div class="c note">spot '+usd(r.spot[0])+' &middot; Lending net '+usd(r.aave[0])+'</div></div>';
   c+='<div class="pc"><small>On '+esc(dlab(r.dates[r.N]))+'</small><div class="v '+cls+'">'+usd(t1)+'</div><div class="c '+cls+'">'+(ch>=0?'+':'')+usd(ch)+(chp!=null?' ('+pctf(chp)+')':'')+'</div></div>';
   c+='<div class="pc"><small>Lowest point on the way</small><div class="v">'+usd(r.total[mi])+'</div><div class="c note">'+esc(dlab(r.dates[mi]))+'</div></div>';
   if(r.accts.length&&isFinite(r.minHF)){ const lv=r.minHF<1?'dn':r.minHF<=floor?'dn':r.minHF<1.25?'warn':'up';
-    c+='<div class="pc"><small>Lowest Aave health factor</small><div class="v '+(lv==='warn'?'':lv)+'" style="'+(lv==='warn'?'color:var(--warn)':'')+'">'+(r.minHF<1?'below 1.00':r.minHF.toFixed(2))+'</div><div class="c note">now '+(hf0.length?Math.min(...hf0).toFixed(2):'-')+' &rarr; on date '+(hfE.length?Math.min(...hfE).toFixed(2):'-')+'</div></div>';
+    c+='<div class="pc"><small>Lowest health factor</small><div class="v '+(lv==='warn'?'':lv)+'" style="'+(lv==='warn'?'color:var(--warn)':'')+'">'+(r.minHF<1?'below 1.00':r.minHF.toFixed(2))+'</div><div class="c note">now '+(hf0.length?Math.min(...hf0).toFixed(2):'-')+' &rarr; on date '+(hfE.length?Math.min(...hfE).toFixed(2):'-')+'</div></div>';
     c+='<div class="pc"><small>Liquidation</small><div class="v '+(r.liq?'dn':'up')+'">'+(r.liq?'Yes':'None')+'</div><div class="c '+(r.liq?'dn':'note')+'">'+(r.liq?esc(r.liq.label)+' on '+esc(dlab(r.dates[r.liq.day])):'health stays above 1.00')+'</div></div>'; }
   $('pCards').innerHTML=c;
   const ser=[{name:'This scenario',color:'var(--gold)',vals:r.total,w:2.6}], marks=[];
@@ -1373,7 +1374,7 @@ function wirePort(){
     if(t.dataset.pmv!=null){ const s=t.dataset.pmv, v=parseFloat(t.value); if(!isFinite(v)) return; const m=Math.max(-99,v); setMove(s,m); const px=pPrice(s), tp=document.querySelector('[data-ptp="'+s+'"]'); if(tp&&px!=null) tp.value=+(px*(1+m/100)).toPrecision(6); renderPortResults(); }
     if(t.dataset.ptp!=null){ const s=t.dataset.ptp, v=parseFloat(t.value), px=pPrice(s); if(!isFinite(v)||v<=0||!px) return; const m=(v/px-1)*100; setMove(s,+m.toFixed(2)); const mv=document.querySelector('[data-pmv="'+s+'"]'); if(mv) mv.value=+m.toFixed(1); renderPortResults(); }
   });
-  document.addEventListener('dd:refresh',()=>{ if(cur==='port'){ renderPortInputs(); renderPortResults(); loadPortPrices(); } });
+  ['dd:refresh','dd:cards'].forEach(ev=>document.addEventListener(ev,()=>{ if(cur==='port'){ renderPortInputs(); renderPortResults(); loadPortPrices(); } }));
   document.addEventListener('ddtheme',()=>{});
 }
 DD.renderPort=()=>{ renderPortAll(); loadPortPrices(); };
@@ -1425,8 +1426,17 @@ let state={liqLog:[],liqScan:{},accounts:[],lastNet:'avax',warn:1.5,danger:1.25,
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null'); if(s) state=Object.assign(state,s);}catch(e){}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
 state.accounts.forEach(a=>{if(!a.net)a.net='avax';}); // accounts saved before the network picker were Avalanche
-const accId=a=>a.net+':'+a.addr;
-const netName=a=>(NETS[a.net]||NETS.avax).name;
+const accId=a=>a.key||(a.net+':'+a.addr);
+const netName=a=>a.netLabel||(NETS[a.net]||NETS.avax).name;
+/* wording for each lender, so the AI Manager says the right thing */
+const PROTO={
+  aave:{name:'Aave',swap:'In the Aave app that is the Swap button on the supplied asset.',debt:''},
+  euler:{name:'Euler',swap:'On Euler that is the collateral swap on your borrow screen.',debt:'Euler has a debt swap on its borrow screen. Check that it offers that borrow against your collateral.'},
+  morpho:{name:'Morpho',swap:'Morpho markets are one collateral and one loan, so that means repaying part of the loan or moving into a stablecoin market.',debt:'On Morpho a debt swap means opening a different market, so check that one exists for your collateral.'},
+  kamino:{name:'Kamino',swap:'On Kamino, use its swap or repay-with-collateral options.',debt:'Check that Kamino offers that borrow in your market.'},
+  jup:{name:'Jupiter Lend',swap:'Each Jupiter Lend vault is one collateral and one loan, so that means repaying part of the loan or moving into a stablecoin vault.',debt:'A debt swap means using a different vault, so check that one exists for your collateral.'}
+};
+const protoOf=a=>PROTO[(a&&a.proto)||'aave']||PROTO.aave;
 
 const openBtn=acc=>'<button type="button" class="ghost openpg" data-open="'+esc(accId(acc))+'" title="Open this account on its own page">Open page &#8599;</button>';
 function openAcctPage(id){
@@ -1451,7 +1461,8 @@ const levelOf=h=>h<=state.danger?2:h<=state.warn?1:0;
 const cls=l=>['ok','warn','danger'][l];
 const isStable=sym=>/usd|dai|frax|gho/i.test(sym);
 const KEYOF=sym=>{ // which price series a token follows
-  if(/^(W?BTC|cbBTC|BTC\.b|WBTC\.e|tBTC|LBTC|eBTC)$/i.test(sym)) return 'BTC';
+  if(/^(W?BTC|cbBTC|BTC\.b|WBTC\.e|tBTC|LBTC|eBTC|xBTC|zBTC)$/i.test(sym)) return 'BTC';
+  if(/^(W?SOL|jitoSOL|mSOL|bSOL|JupSOL|INF|bbSOL|dSOL)$/i.test(sym)) return 'SOL';
   if(/^(W?ETH|WETH\.e|wstETH|weETH|cbETH|rETH|ezETH|osETH)$/i.test(sym)) return 'ETH';
   if(/^(W?AVAX|sAVAX)$/i.test(sym)) return 'AVAX';
   if(/^ARB$/i.test(sym)) return 'ARB';
@@ -1552,6 +1563,14 @@ function breakEvenDrop(a){
   if(k<=0) return null;
   return Math.max(0,1-k);
 }
+function riseToLiq(a){ // how far all non-stable prices must RISE together before health factor hits 1
+  let Cv=0,Cs=0,Dv=0,Ds=0;
+  a.colls.forEach(c=>{const w=c.val*c.ltEff; isStable(c.sym)?Cs+=w:Cv+=w;});
+  a.debts.forEach(d=>{isStable(d.sym)?Ds+=d.val:Dv+=d.val;});
+  if(Dv<=Cv) return null;
+  const k=(Cs-Ds)/(Dv-Cv);
+  return k>1?k-1:null;
+}
 function closest(a){
   let best=null;
   a.colls.forEach(c=>{if(c.drop!=null&&(!best||c.drop<best.drop)) best={sym:c.sym,liq:c.liq,drop:c.drop,price:c.price};});
@@ -1559,7 +1578,7 @@ function closest(a){
 }
 
 // ---------- market trend (weekly and monthly 20 EMA) ----------
-const CB_PROD={BTC:'BTC-USD',ETH:'ETH-USD',AVAX:'AVAX-USD',ARB:'ARB-USD',OP:'OP-USD'};
+const CB_PROD={SOL:'SOL-USD',BTC:'BTC-USD',ETH:'ETH-USD',AVAX:'AVAX-USD',ARB:'ARB-USD',OP:'OP-USD'};
 const MKT={cache:{},inflight:{}};
 async function getJSON(url){
   const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),12000);
@@ -1641,6 +1660,7 @@ function trendOf(mk,key){
 const sum=(arr,f)=>arr.reduce((s,x)=>s+f(x),0);
 const pct=(v,d)=>(v*100).toFixed(d==null?1:d)+'%';
 function manage(acc,a,raw,mk){
+  const P=protoOf(acc), isAave=P===PROTO.aave;
   const id=accId(acc), floor=state.floor, step=state.step/100, x=state.stress/100, k=1-x;
   const ex=raw.extra||{cands:[],stableLT:0};
   const sc=a.scale||1;
@@ -1676,6 +1696,17 @@ function manage(acc,a,raw,mk){
     }
     lead+=sensitive?'<p>If the market fell '+state.stress+'% the health factor would be <b>'+hx.toFixed(2)+'</b>'+(hx<floor?', below your floor.':'.')+'</p>'
       :'<p class="note">Price swings in crypto do not change this health factor, because both your collateral and your debt are stablecoins.</p>';
+    if(Dv>=1){
+      const hu=hfAt(a,-x);
+      if(hu<hf-0.005){
+        lead+='<p>You owe a volatile coin, so a <b>rise</b> also matters: if the market rose '+state.stress+'% the health factor would be <b>'+hu.toFixed(2)+'</b>'+(hu<1?', and the position would be liquidated.':hu<floor?', below your floor.':'.')+'</p>';
+        if(hu<floor){
+          if(hu<1) tone='danger'; else if(tone==='ok') tone='warn';
+          if(short==='Hold') short='Watch for a rise';
+          signals.push({id:'rise',text:'A '+state.stress+'% price rise would take health factor to '+hu.toFixed(2)+', below your '+floor.toFixed(2)+' floor. Repay some of the borrowed coin or add collateral.'});
+        }
+      }
+    }
     say(tone,'Health factor vs your floor',lead,short);
   }
 
@@ -1700,9 +1731,15 @@ function manage(acc,a,raw,mk){
         '<p>If the market fell '+state.stress+'%, your health factor would drop to <b>'+hx.toFixed(2)+'</b>, below your floor of '+floor.toFixed(2)+'.</p>'
         +(impossible
           ?'<p><b>Even moving all of your volatile collateral into stablecoins would not hold the floor.</b> Repay some debt or add collateral instead.</p>'
-          :'<p>To hold the floor through that drop, swap about <b>'+usd(Math.round(s))+'</b> ('+pct(s/V,0)+') of your volatile collateral into stablecoin. In the Aave app that is the Swap button on the supplied asset.</p>')
+          :'<p>To hold the floor through that drop, swap about <b>'+usd(Math.round(s))+'</b> ('+pct(s/V,0)+') of your volatile collateral into stablecoin. '+P.swap+'</p>')
         +trendLine,'Secure the floor');
     }
+  }else if(Dv>=1){
+    const up=riseToLiq(a), coins=[...new Set(a.debts.filter(d=>!isStable(d.sym)).map(d=>esc(d.sym)))].join(', ');
+    say(up!=null&&up<0.05?'danger':up!=null&&up<0.15?'warn':'ok','Your risk is '+coins+' going up',
+      '<p>Your collateral is all stablecoin and you owe '+coins+'. Falling prices help you. Rising prices hurt you.'
+      +(up!=null?' A rise of about <b>'+pct(up)+'</b> would liquidate this position.':'')+' Repaying some '+coins+' or adding collateral raises the health factor.</p>',
+      up!=null&&up<0.15?'Watch':'Hold');
   }else{
     const worst=stc.filter(c=>c.liq!=null).sort((p,q)=>p.drop-q.drop)[0];
     say(worst&&worst.drop<0.05?'danger':worst&&worst.drop<0.15?'warn':'ok','Collateral is all stablecoin',
@@ -1728,7 +1765,7 @@ function manage(acc,a,raw,mk){
     }else{
       say('info','Collateral swap: add ETH when health factor rises '+state.step+'%',
         '<p>Your reference health factor is '+ref.toFixed(2)+' and today it is <b>'+hf.toFixed(2)+'</b> ('+upTxt+'). The manager will say it is time to add ETH at <b>'+trig.toFixed(2)+'</b>.'
-        +(t>=50?' For reference, today you could move up to '+usd(Math.round(t))+' into ETH and still hold the floor through a '+state.stress+'% drop.':' Today there is no room to do that safely.')+'</p>','Hold');
+        +(Dv>=1?'':t>=50?' For reference, today you could move up to '+usd(Math.round(t))+' into ETH and still hold the floor through a '+state.stress+'% drop.':' Today there is no room to do that safely.')+'</p>','Hold');
     }
   }
 
@@ -1750,14 +1787,14 @@ function manage(acc,a,raw,mk){
       else if(t.wBelow&&t.mBelow===null) v='<span class="chip mid">Weekly lost, monthly n/a</span>';
       else if(t.any) v='<span class="chip mid">Early: lost one</span>';
       else v='<span class="chip no">Not yet</span>';
-      tbl+='<tr><td>'+esc(r.sym)+'</td><td>'+(r.borrowOk?'<span class="ok">Yes</span>':'<span class="danger">No</span>')+'</td><td>'+(t.ok?price(t.price):'n/a')+'</td><td>'+w+'</td><td>'+mo+'</td><td>'+v+'</td></tr>';
+      tbl+='<tr><td>'+esc(r.sym)+'</td><td>'+(ex.unverified?'<span class="note">Check on '+P.name+'</span>':r.borrowOk?'<span class="ok">Yes</span>':'<span class="danger">No</span>')+'</td><td>'+(t.ok?price(t.price):'n/a')+'</td><td>'+w+'</td><td>'+mo+'</td><td>'+v+'</td></tr>';
     });
-    tbl+='</table><p class="note">Uses the live weekly and monthly bar the way a chart does, so a coin can still reclaim its EMA before the bar closes. A debt swap is a leveraged short on that coin. Swap fees and slippage apply, and the Aave market needs borrowing room and available liquidity in the coin.</p>';
+    tbl+='</table><p class="note">Uses the live weekly and monthly bar the way a chart does, so a coin can still reclaim its EMA before the bar closes. A debt swap is a leveraged short on that coin. Swap fees and slippage apply, and the '+P.name+' market needs borrowing room and available liquidity in the coin.'+(P.debt?' '+P.debt:'')+'</p>';
     let tone='info', title='Debt swap: no window yet', short='Hold', body;
     const nd=rows.length&&rows.every(r=>!r.tr.ok);
     const names=list=>list.map(r=>'<b>'+esc(r.sym)+'</b>').join(', ');
     if(!rows.length){
-      body='<p>None of BTC, ETH, AVAX, ARB or OP are reserves on this Aave market.</p>';
+      body='<p>None of BTC, ETH, AVAX, ARB or OP are reserves on this '+P.name+' market.</p>';
     }else if(open.length&&canSwap){
       tone='gold'; title='Debt swap: it seems to be the best time'; short='Debt swap window';
       const best=open.slice().sort((p,q)=>p.tr.wPct-q.tr.wPct)[0], d=Math.min(Ds*0.25,maxSwap), sy=esc(best.sym);
@@ -1765,7 +1802,7 @@ function manage(acc,a,raw,mk){
       if(maxSwap<1) body+='<p><b>Sizing:</b> your health factor has no spare room to carry that extra price risk, so the manager would not open one right now.</p>';
       else body+='<p><b>Sizing for '+sy+':</b> to stay above your '+floor.toFixed(2)+' floor even if it rose '+state.stress+'% after the swap, keep the swap under about <b>'+usd(Math.round(maxSwap))+'</b>. Example: swap '+usd(Math.round(d))+' ('+pct(d/Ds,0)+' of your stablecoin debt). If '+sy+' falls '+state.stress+'%, that debt shrinks by '+usd(Math.round(d*x))+' (health factor '+(a.W/(a.D-d*x)).toFixed(2)+'). If it rises '+state.stress+'%, it grows by '+usd(Math.round(d*x))+' (health factor '+(a.W/(a.D+d*x)).toFixed(2)+').</p>';
       if(hf<=state.warn) body+='<p class="warn"><b>Careful:</b> your health factor is already below your caution line. A debt swap does not raise it today, and it adds the risk of the coin rising. Fix the health factor first if you can.</p>';
-      open.forEach(r=>signals.push({id:'swapwin:'+r.sym,text:'Debt swap window open: '+r.sym+' lost both the weekly and monthly 20 EMA. Consider swapping part of your stablecoin debt into '+r.sym+'.'}));
+      open.forEach(r=>signals.push({id:'swapwin:'+r.sym,text:'Debt swap window open: '+r.sym+' lost both the weekly and monthly 20 EMA. Consider swapping part of your stablecoin debt into '+r.sym+'.'+(isAave?'':' Check that '+P.name+' offers that borrow against your collateral.')}));
     }else if(open.length){
       body='<p>'+names(open)+(open.length>1?' have':' has')+' lost both EMAs, but this account has no stablecoin debt to swap.</p>';
     }else if(nd){
@@ -1848,7 +1885,7 @@ function checkAlerts(acc,a){
   const id=accId(acc), name=acc.label+' ('+netName(acc)+')';
   const lvl=a.hf===Infinity?0:levelOf(a.hf), prev=lastLevel[id]??0, now=Date.now();
   const cl=closest(a);
-  const detail=' Collateral '+usd(a.totalColl)+', debt '+usd(a.totalDebt)+'.'+(cl?' Closest: '+cl.sym+' liquidates near '+price(cl.liq)+' ('+(cl.drop*100).toFixed(1)+'% below now).':'');
+  const detail=' Collateral '+usd(a.totalColl)+', debt '+usd(a.totalDebt)+'.'+(riseToLiq(a)!=null?' A '+(riseToLiq(a)*100).toFixed(1)+'% price rise in '+[...new Set(a.debts.filter(d=>!isStable(d.sym)).map(d=>d.sym))].join(', ')+' would liquidate it.':cl?' Closest: '+cl.sym+' liquidates near '+price(cl.liq)+' ('+(cl.drop*100).toFixed(1)+'% below now).':'');
   if(lvl>0){
     const worse=lvl>prev, repeat=lvl===2&&(now-(lastAlertAt[id]||0))>state.cooldown*60000;
     if(worse||repeat){
@@ -1903,7 +1940,7 @@ function pictureHTML(a,x){
   const C=a.colls.map(c=>({sym:c.sym,v:c.val*f(c.sym),w:c.val*f(c.sym)*c.ltEff})).sort((p,q)=>q.v-p.v);
   const D=a.debts.map(d=>({sym:d.sym,v:d.val*f(d.sym)})).sort((p,q)=>q.v-p.v);
   const Ct=C.reduce((s,c)=>s+c.v,0), Dt=D.reduce((s,d)=>s+d.v,0), W=C.reduce((s,c)=>s+c.w,0);
-  const max=Math.max(a.colls.reduce((t,c)=>t+c.val,0),a.debts.reduce((t,d)=>t+d.val,0),1), x0=96, bw=530, sc=bw/max, bh=36, yC=40, yD=100; // fixed scale so the stress slider visibly shrinks collateral
+  const max=Math.max(a.colls.reduce((t,c)=>t+c.val,0),a.debts.reduce((t,d)=>t+d.val,0),1)*(a.debts.some(d=>!isStable(d.sym))?1.5:1), x0=96, bw=530, sc=bw/max, bh=36, yC=40, yD=100; // fixed scale so the stress slider visibly shrinks collateral
   let s='<svg viewBox="0 0 700 164" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Collateral versus debt">';
   s+='<text x="0" y="'+(yC+bh/2+4)+'" fill="var(--text)" font-size="13" font-weight="700">Collateral</text>';
   s+='<text x="0" y="'+(yD+bh/2+4)+'" fill="var(--text)" font-size="13" font-weight="700">Debt</text>';
@@ -1932,11 +1969,15 @@ function pictureHTML(a,x){
 function renderAccount(acc){
   const r=results[accId(acc)];
   if(!r) return '';
-  if(r.error) return '<div class="acct"><div class="head"><div><b>'+esc(acc.label)+'</b><span class="badge">'+esc(acc.type)+'</span><span class="badge">'+esc(netName(acc))+'</span><div class="addr">'+esc(acc.addr)+'</div></div><div>'+openBtn(acc)+'</div></div><div class="err">Could not read this account: '+esc(r.error)+'</div></div>';
+  const P=protoOf(acc), isAave=P===PROTO.aave, pageBtn=acc.key?'':openBtn(acc);
+  if(r.error) return '<div class="acct"><div class="head"><div><b>'+esc(acc.label)+'</b><span class="badge">'+esc(acc.type)+'</span><span class="badge">'+esc(netName(acc))+'</span><div class="addr">'+esc(acc.addr)+'</div></div><div>'+pageBtn+'</div></div><div class="err">Could not read this account: '+esc(r.error)+'</div></div>';
   const a=r.a, lvl=a.hf===Infinity?0:levelOf(a.hf), be=breakEvenDrop(a);
   const bar=(pct,color)=>'<div class="bar"><i style="width:'+Math.max(2,Math.min(100,pct))+'%;background:'+color+'"></i></div>';
   let h='<div class="acct" data-addr="'+esc(accId(acc))+'"><div class="head"><div><b>'+esc(acc.label)+'</b><span class="badge">'+esc(acc.type)+'</span><span class="badge">'+esc(netName(acc))+'</span><div class="addr">'+esc(acc.addr)+'</div></div>';
-  h+='<div><span class="pill '+cls(lvl)+'">'+(['Good','Caution','DANGER'][lvl])+'</span> '+openBtn(acc)+'</div></div><div class="body">';
+  h+='<div><span class="pill '+cls(lvl)+'">'+(['Good','Caution','DANGER'][lvl])+'</span> '+pageBtn+'</div></div><div class="body">';
+  if(acc.key){
+    h+='<div class="row" style="margin-bottom:8px;align-items:center"><label style="flex-direction:row;align-items:center;gap:6px">Reference HF<input data-lmref="'+esc(acc.key)+'" type="number" step="0.01" min="1" style="width:84px;min-width:84px" value="'+(state.refs[acc.key]||'')+'"></label><button type="button" class="ghost" data-lmuse="'+esc(acc.key)+'">Use current</button>'+(acc.note?'<span class="note">'+esc(acc.note)+'</span>':'')+'</div>';
+  }
   if(a.totalColl===0&&a.totalDebt===0){
     return h+'<p class="note">No Aave V3 position found on '+esc(netName(acc))+' for this address. Double-check the address and the network (for Instadapp, use the DSA address).</p></div></div>';
   }
@@ -1945,7 +1986,9 @@ function renderAccount(acc){
    +'<div class="kpi"><small>Health factor</small><div class="v '+cls(lvl)+'">'+hfText(a.hf)+'</div></div>'
    +'<div class="kpi"><small>Collateral</small><div class="v">'+usd(a.totalColl)+'</div></div>'
    +'<div class="kpi"><small>Debt</small><div class="v">'+usd(a.totalDebt)+'</div></div>'
-   +'<div class="kpi"><small>Market drop that liquidates you</small><div class="v">'+(a.totalDebt===0?'-':be==null?'Not reachable':(be*100).toFixed(1)+'%')+'</div></div>'
+   +(a.totalDebt>0&&be==null&&riseToLiq(a)!=null
+      ?'<div class="kpi"><small>Price rise that liquidates you</small><div class="v">'+(riseToLiq(a)*100).toFixed(1)+'%</div></div>'
+      :'<div class="kpi"><small>Market drop that liquidates you</small><div class="v">'+(a.totalDebt===0?'-':be==null?'Not reachable':(be*100).toFixed(1)+'%')+'</div></div>')
    +'</div></div>';
   h+='<div class="picwrap"><b>Account picture</b> <span class="note">collateral and debt on the same scale</span><div class="pic">'+pictureHTML(a,0)+'</div></div>';
   h+=managerHTML(r.m);
@@ -1966,7 +2009,7 @@ function renderAccount(acc){
   if(a.ignored.length){
     h+='<b>Supplied but not counted toward liquidation</b><table><tr><th>Asset</th><th>Amount</th><th>Value</th><th>Why</th></tr>';
     a.ignored.forEach(g=>{
-      h+='<tr><td>'+esc(g.sym)+'</td><td>'+qty(g.amt)+'</td><td>'+usd(g.val)+'</td><td>'+(g.reason==='nocf'?'No collateral factor on Aave, so it does not back your borrowing':'Collateral is switched off for this asset')+'</td></tr>';
+      h+='<tr><td>'+esc(g.sym)+'</td><td>'+qty(g.amt)+'</td><td>'+usd(g.val)+'</td><td>'+(g.reason==='nocf'?'No collateral factor on '+P.name+', so it does not back your borrowing':'Collateral is switched off for this asset')+'</td></tr>';
     });
     h+='</table>';
   }
@@ -1976,24 +2019,30 @@ function renderAccount(acc){
       h+='<tr><td>'+esc(d.sym)+'</td><td>'+qty(d.debtAmt)+'</td><td>'+price(d.price)+'</td><td>'+(d.liq==null?'<span class="note">stablecoin</span>':price(d.liq))+'</td><td>'+(d.rise==null?'':(d.rise*100).toFixed(1)+'%')+'</td></tr>';
     });
     h+='</table>';
-    h+='<div class="stress"><b>Stress test</b> &middot; all non-stablecoin assets drop together by <b class="sv">0%</b><input type="range" class="sl" min="0" max="80" value="0"><div>Health factor at that drop: <b class="sh">'+hfText(a.hf)+'</b></div></div>';
+    const short_=a.debts.some(d=>!isStable(d.sym));
+    h+='<div class="stress"><b>Stress test</b> &middot; all non-stablecoin assets '+(short_?'move together (left = up, right = down):':'drop together by')+' <b class="sv">0%</b><input type="range" class="sl" min="'+(short_?-50:0)+'" max="80" value="0"><div>Health factor at that drop: <b class="sh">'+hfText(a.hf)+'</b></div></div>';
   }
   return h+'</div></div>';
 }
+let lmAccts=[];
+const allAccts=()=>state.accounts.concat(lmAccts);
 function renderAll(){
   let h='';
-  state.accounts.forEach(acc=>{h+=renderAccount(acc);});
+  allAccts().forEach(acc=>{h+=renderAccount(acc);});
   $('results').innerHTML=h;
+  $('results').querySelectorAll('[data-lmref]').forEach(inp=>inp.onchange=()=>{const v=parseFloat(inp.value); if(v>=1) state.refs[inp.dataset.lmref]=v; else delete state.refs[inp.dataset.lmref]; persist(); lendRun();});
+  $('results').querySelectorAll('[data-lmuse]').forEach(b=>b.onclick=()=>{const r=results[b.dataset.lmuse]; if(r&&r.a&&isFinite(r.a.hf)){state.refs[b.dataset.lmuse]=+r.a.hf.toFixed(3); persist(); lendRun();}});
   $('results').querySelectorAll('.openpg').forEach(b=>b.onclick=()=>openAcctPage(b.dataset.open));
   document.querySelectorAll('.acct[data-addr]').forEach(el=>{
     const sl=el.querySelector('.sl'); if(!sl) return;
     const a=results[el.dataset.addr].a;
     sl.oninput=()=>{
       const x=sl.value/100, hf=hfAt(a,x), l=hf===Infinity?0:levelOf(hf);
-      el.querySelector('.sv').textContent=sl.value+'%';
+      const moved=x<0?'up '+(-sl.value)+'%':'down '+sl.value+'%';
+      el.querySelector('.sv').textContent=+sl.min<0?(x===0?'0%':moved):sl.value+'%';
       el.querySelector('.gg').innerHTML=gaugeSVG(hf);
       el.querySelector('.pic').innerHTML=pictureHTML(a,x);
-      el.querySelector('.gcap').textContent=x===0?'Current health factor':'Stress test: market down '+sl.value+'%';
+      el.querySelector('.gcap').textContent=x===0?'Current health factor':'Stress test: market '+moved;
       const sh=el.querySelector('.sh'); sh.textContent=hf<1?hf.toFixed(2)+' (liquidated)':hfText(hf); sh.className='sh '+(hf<1?'danger':cls(l));
     };
   });
@@ -2028,9 +2077,82 @@ function renderList(){
   document.querySelectorAll('[data-useref]').forEach(b=>b.onclick=()=>{const r=results[b.dataset.useref]; if(r&&r.a&&isFinite(r.a.hf)){state.refs[b.dataset.useref]=+r.a.hf.toFixed(3); persist(); renderList(); refresh();}});
 }
 
+// ---------- Morpho, Euler, Kamino, Jupiter Lend: same cards, same AI Manager ----------
+function lendRaw(acc,d){
+  const all={};
+  d.colls.forEach(c=>{const o=all[c.sym]||(all[c.sym]={sym:c.sym,collOn:true,amt:0,debtAmt:0,usd:0,lt:c.lt,price:c.usd/c.amt});o.amt+=c.amt;});
+  const assets=Object.values(all).concat(d.debts.map(c=>({sym:c.sym,collOn:false,amt:0,debtAmt:c.amt,lt:0,price:c.usd/c.amt})));
+  const C=d.colls.reduce((s,c)=>s+c.usd,0), D=d.debts.reduce((s,c)=>s+c.usd,0), W=d.colls.reduce((s,c)=>s+c.usd*c.lt,0);
+  const hf=D>0?(d.hf>0?d.hf:W/D):null;
+  const onLT=hf!=null&&C>0?hf*D/C:(C>0?W/C:0);
+  const coins=[['WETH','ETH'],['WBTC','BTC']];
+  if(acc.net==='sol') coins.unshift(['SOL','SOL']);
+  if(acc.net==='43114') coins.push(['WAVAX','AVAX']);
+  if(acc.net==='42161') coins.push(['ARB','ARB']);
+  if(acc.net==='10') coins.push(['OP','OP']);
+  const stab=d.colls.find(c=>isStable(c.sym));
+  return {assets,
+    acct:{totalCollateralBase:C*1e8,totalDebtBase:D*1e8,currentLiquidationThreshold:onLT*1e4,
+      healthFactor:hf==null?2n**255n:BigInt(Math.round(hf*1e6))*10n**12n},
+    extra:{cands:coins.map(c=>({sym:c[0],key:c[1],lt:0,borrowOk:true})),stableLT:stab&&C>0?stab.lt*(onLT*C/W):0,unverified:true}};
+}
+function lendList(){ // one card per open loan
+  const out=[];
+  ((window.DD&&DD.lend)?DD.lend():[]).forEach(x=>{
+    const u=x.acct, res=x.res; if(!res||u.p==='fluid') return;
+    const label=u.label||(PROTO[u.p]||PROTO.aave).name, short=u.addr.slice(0,6)+'...'+u.addr.slice(-4);
+    const mk=(extra)=>Object.assign({proto:u.p,addr:u.addr,type:(PROTO[u.p]||PROTO.aave).name},extra);
+    if(res.err){ out.push(mk({key:'lm:'+u.p+'|'+u.net+'|'+u.addr,label,net:u.net,netLabel:u.net==='all'?'All main networks':DD.lendNet(u.net),err:res.err})); return; }
+    const open=(res.pos||[]).filter(p=>p.d);
+    open.forEach(p=>{
+      const net=String(p.chain||u.net);
+      out.push(mk({key:'lm:'+u.p+'|'+net+'|'+u.addr+'|'+(p.sub||p.market),label:label+(open.length>1?' - '+p.market+(p.acctTag?' '+p.acctTag:''):''),
+        net,netLabel:DD.lendNet(net),d:p.d,addr:u.addr,note:p.note&&u.p==='jup'?'Jupiter health factor is an estimate':''}));
+    });
+  });
+  return out;
+}
+let lendTurn=0;
+async function lendRun(){
+  const turn=++lendTurn, list=lendList(), raws={};
+  list.forEach(acc=>{ if(acc.d){ try{ raws[acc.key]=lendRaw(acc,acc.d); }catch(e){ acc.err=(e&&e.message)||String(e); } } });
+  const keys=new Set();
+  Object.values(raws).forEach(raw=>{
+    raw.extra.cands.forEach(c=>keys.add(c.key));
+    raw.assets.forEach(x=>{ const k=KEYOF(x.sym); if(k&&!isStable(x.sym)) keys.add(k); });
+  });
+  let mk={}; if(keys.size){ try{ mk=await loadMarket([...keys]); }catch(e){} }
+  if(turn!==lendTurn) return; // a newer read came in while prices were loading
+  window.__ddMk=Object.assign({},window.__ddMk,mk);
+  // forget cards whose tracked address was removed
+  const tracked=((window.DD&&DD.lend)?DD.lend():[]).map(x=>x.acct.addr);
+  Object.keys(results).filter(k=>k.startsWith('lm:')).forEach(k=>{
+    delete results[k]; if(!tracked.includes(k.split('|')[2])){ delete lastLevel[k]; delete lastSig[k]; }
+  });
+  lmAccts=list;
+  list.forEach(acc=>{
+    const id=acc.key, raw=raws[id];
+    if(!raw){ results[id]={error:acc.err||'no data'}; return; }
+    try{
+      const a=analyze(raw);
+      if(isFinite(a.hf)&&!state.refs[id]){ state.refs[id]=+a.hf.toFixed(3); persist(); }
+      let m; try{ m=manage(acc,a,raw,mk); }catch(e){ m={error:(e&&e.message)||String(e)}; }
+      results[id]={a,m}; checkAlerts(acc,a);
+      if(m&&!m.error) checkSignals(acc,m);
+    }catch(e){ results[id]={error:(e&&e.message)||String(e)}; }
+  });
+  renderAll(); setTitle();
+  try{document.dispatchEvent(new Event('dd:cards'));}catch(e){}
+}
+function setTitle(){
+  const worst=Math.max(0,...Object.values(lastLevel));
+  document.title=(worst===2?'\u26A0 DANGER - ':worst===1?'\u26A0 ':'')+'BWS Desk';
+}
+document.addEventListener('dd:lend',()=>{ lendRun(); });
+
 // ---------- refresh loop ----------
 async function refresh(){
-  if(!state.accounts.length){ $('status').textContent='Add an address to start.'; $('results').innerHTML=''; return; }
+  if(!state.accounts.length){ $('status').textContent='Add an address to start.'; await lendRun(); renderAll(); return; }
   $('status').textContent='Reading networks...';
   const used=new Set(), raws={};
   await Promise.all(state.accounts.map(async acc=>{
@@ -2061,9 +2183,8 @@ async function refresh(){
   if(needList) renderList();
   try{ state.accounts.forEach(a=>scanLiq(a)); }catch(e){}
   renderAll(); paintHF();
-  const worst=Math.max(0,...Object.values(lastLevel));
   try{document.dispatchEvent(new Event('dd:refresh'));}catch(e){}
-  document.title=(worst===2?'\u26A0 DANGER - ':worst===1?'\u26A0 ':'')+'BWS Desk';
+  setTitle(); lendRun();
   const mv=Object.values(mk), good=mv.filter(v=>v&&!v.err), bad=mv.filter(v=>v&&v.err);
   const srcs=[...new Set(good.map(v=>v.src).filter(Boolean))];
   const trend=!mv.length?'':bad.length?' Trend data problem: '+bad[0].err+'.':' Trend data: '+good.length+' coins'+(srcs.length?' via '+srcs.join(', '):'')+(good.some(v=>v.stale)?' (some stale)':'')+'.';
@@ -2202,10 +2323,10 @@ $('testBtn').onclick=async()=>{
   const res=await pushAlert('Test alert from BWS Desk. If you can read this, alerts are working.');
   $('status').textContent='Test sent. '+(res.length?res.map(r=>r.name+': '+(r.ok?'delivered':'FAILED, check the key or name')).join(' | '):'No email, phone push or chat channel is set up yet, so only the sound and desktop notification fired.');
 };
-$('refreshBtn').onclick=refresh;
+$('refreshBtn').onclick=()=>{ refresh(); if(window.DD&&DD.lendRefresh) DD.lendRefresh(); };
 
 ['mFloor','mStep','mStress'].forEach(id=>{ $(id).onchange=()=>{ readFields(); persist(); refresh(); }; });
-window.DD=window.DD||{};DD.pushAlert=pushAlert;DD.liqLog=()=>state.liqLog;DD.state=()=>state;DD.accounts=()=>state.accounts.map(acc=>({acc,res:results[accId(acc)]}));
+window.DD=window.DD||{};DD.pushAlert=pushAlert;DD.liqLog=()=>state.liqLog;DD.state=()=>state;DD.accounts=()=>state.accounts.map(acc=>({acc,res:results[accId(acc)]}));DD.cardAccounts=()=>allAccts().map(acc=>({acc,res:results[accId(acc)]}));
 /* ---------- Ask the Lending Manager (AI chat; members only) ---------- */
 (function(){
   const ASK_URL='https://moon-ask.blockwallstreet638.workers.dev';
@@ -2222,11 +2343,11 @@ window.DD=window.DD||{};DD.pushAlert=pushAlert;DD.liqLog=()=>state.liqLog;DD.sta
     const out={today:new Date().toISOString().slice(0,10),
       settings:{floorHealthFactor:state.floor,addEthWhenHealthFactorRisesPct:state.step,stressTestMarketDropPct:state.stress,cautionHealthFactor:state.warn,dangerHealthFactor:state.danger},
       accounts:[],otherLendingAccounts:[]};
-    state.accounts.forEach(acc=>{
+    allAccts().forEach(acc=>{
       const id=accId(acc), r=results[id];
       if(!r||r.error||!r.a){out.accounts.push({label:acc.label||acc.addr,network:netName(acc),error:r&&r.error?String(r.error).slice(0,120):'not loaded yet'});return}
       const a=r.a, m=r.m||{};
-      const o={label:acc.label||String(acc.addr).slice(0,10),network:netName(acc),
+      const o={label:acc.label||String(acc.addr).slice(0,10),network:netName(acc),protocol:protoOf(acc).name,
         healthFactor:isFinite(a.hf)?r0(a.hf,3):'no debt',referenceHealthFactor:state.refs[id]||null,
         totalCollateralUsd:r0(a.totalColl,0),totalDebtUsd:r0(a.totalDebt,0),
         collateral:a.colls.map(c=>({asset:c.sym,usd:r0(c.val,0),stablecoin:isStable(c.sym),liquidationThreshold:r0(c.ltEff,3),liquidationPriceIfAloneDrops:c.liq!=null?r0(c.liq,c.liq<10?4:2):null,dropToLiquidationPct:c.drop!=null?r0(c.drop*100,1):null})),
@@ -2237,7 +2358,7 @@ window.DD=window.DD||{};DD.pushAlert=pushAlert;DD.liqLog=()=>state.liqLog;DD.sta
       if(m&&!m.error){o.managerHeadline=m.headline;o.managerNotes=(m.notes||[]).map(n=>({tone:n.tone,title:n.title,summary:plain(n.body)}));o.managerSignals=(m.signals||[]).map(s=>s.text)}
       out.accounts.push(o);
     });
-    try{(window.DD&&DD.lend?DD.lend():[]).forEach(x=>{const rs=x.res;if(!rs||!rs.pos)return;rs.pos.forEach(p=>out.otherLendingAccounts.push({protocol:x.acct.p,label:x.acct.label||'',market:p.market,suppliedUsd:r0(p.sup,0),borrowedUsd:r0(p.bor,0),healthFactor:p.hf==null?'no debt':r0(p.hf,3)}))})}catch(e){}
+    try{(window.DD&&DD.lend?DD.lend():[]).forEach(x=>{const rs=x.res;if(!rs||!rs.pos)return;rs.pos.filter(p=>!p.d).forEach(p=>out.otherLendingAccounts.push({protocol:x.acct.p,label:x.acct.label||'',market:p.market,suppliedUsd:r0(p.sup,0),borrowedUsd:r0(p.bor,0),healthFactor:p.hf==null?'no debt':r0(p.hf,3)}))})}catch(e){}
     return out;
   }
   /* paid members and boot camp unlock only this box; the owner's code (saved by the Moon Desk) works too */
@@ -2291,6 +2412,7 @@ window.DD=window.DD||{};DD.pushAlert=pushAlert;DD.liqLog=()=>state.liqLog;DD.sta
 
 loadFields();renderList();wireLiq();
 if(state.accounts.length){startTimer();refresh();}
+else lendRun();
 }
 
 </script>
@@ -2316,7 +2438,15 @@ var HELP={
  jup:'Jupiter Lend: paste your Solana wallet address and save a free Jupiter API key (Jupiter requires one). The health number for Jupiter is an estimate.',
  fluid:'Fluid: there is no public position feed I could verify, so Fluid accounts cannot be read here yet. Adding one gives you a shortcut to check it on fluid.io.'};
 var RES={},busy=false,alerted={};
-function floorHF(){try{var f=window.DD&&DD.state&&DD.state().floor;return f>=1?f:1.1}catch(e){return 1.1}}
+/* per-asset detail so each loan can be drawn as a full card with the AI Manager */
+function mkD(colls,debts,hf){
+  colls=colls.filter(function(c){return c.usd>0});debts=debts.filter(function(c){return c.usd>0});
+  if(!colls.length&&!debts.length)return null;
+  colls.concat(debts).forEach(function(c){if(!(c.amt>0))c.amt=c.usd});
+  return {colls:colls,debts:debts,hf:hf};
+}
+function units(raw,dec){var n=num(raw);return n==null?null:n/Math.pow(10,num(dec)==null?18:num(dec))}
+function floorHF(){try{var f=window.DD&&DD.state&&DD.state().floor;if(!(f>=1)){f=(JSON.parse(localStorage.getItem('avaxLiqWatch.v1')||'{}')||{}).floor}return f>=1?+f:1.02}catch(e){return 1.02}}
 function drawForm(){
   var p=$('lmProto').value,sel=$('lmNet');
   sel.innerHTML=NETS[p].map(function(n){return '<option value="'+n[0]+'">'+n[1]+'</option>'}).join('');
@@ -2356,7 +2486,7 @@ function morpho(a){
   if(!/^0x[0-9a-fA-F]{40}$/.test(a.addr))return Promise.reject(new Error('Not a valid 0x address'));
   function q(fields){return getJ('https://blue-api.morpho.org/graphql',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:'{userByAddress(address:"'+a.addr+'",chainId:'+(+a.net)+'){address marketPositions{'+fields+'}}}'})})
     .then(function(j){if(j.errors&&j.errors.length&&!(j.data&&j.data.userByAddress))throw new Error(j.errors[0].message||'API error');return j})}
-  var full='healthFactor market{loanAsset{symbol} collateralAsset{symbol}} state{collateralUsd borrowAssetsUsd supplyAssetsUsd}',
+  var full='healthFactor market{lltv loanAsset{symbol decimals} collateralAsset{symbol decimals}} state{collateral collateralUsd borrowAssets borrowAssetsUsd supplyAssetsUsd}',
       mid='healthFactor market{loanAsset{symbol} collateralAsset{symbol}} state{borrowAssetsUsd}',
       min='healthFactor';
   return q(full).catch(function(){return q(mid)}).catch(function(){return q(min)}).then(function(j){
@@ -2364,7 +2494,9 @@ function morpho(a){
     return (u.marketPositions||[]).map(function(m){var s=m.state||{},mk=m.market||{};
       var bor=num(s.borrowAssetsUsd),col=num(s.collateralUsd),hf=num(m.healthFactor);
       if(!(bor>0)&&!(col>0)&&hf==null)return null;
-      return {market:(mk.collateralAsset?mk.collateralAsset.symbol:'?')+' / '+(mk.loanAsset?mk.loanAsset.symbol:'?'),sup:col,bor:bor,hf:bor>0?hf:null,note:bor>0?'':'no debt'}}).filter(Boolean);
+      var ca=mk.collateralAsset||{},la=mk.loanAsset||{},lt=num(mk.lltv);if(lt>1)lt=lt/1e18;
+      var d=(lt>0&&(col>0||bor>0))?mkD([{sym:ca.symbol||'?',usd:col||0,amt:units(s.collateral,ca.decimals),lt:lt}],[{sym:la.symbol||'?',usd:bor||0,amt:units(s.borrowAssets,la.decimals)}],bor>0?hf:null):null;
+      return {d:d,chain:a.net,sub:(ca.symbol||'?')+'-'+(la.symbol||'?'),market:(mk.collateralAsset?mk.collateralAsset.symbol:'?')+' / '+(mk.loanAsset?mk.loanAsset.symbol:'?'),sup:col,bor:bor,hf:bor>0?hf:null,note:bor>0?'':'no debt'}}).filter(Boolean);
   });
 }
 /* ---- Euler (v2, public data API) ---- */
@@ -2382,7 +2514,12 @@ function eulerOne(a,chain){
       var bs=eulerSym(b.borrow)||eulerSym(b.borrowVault);
       var idx='';try{var sa=String(b.subAccount||'').toLowerCase();if(/^0x[0-9a-f]{40}$/.test(sa)){idx=' · acct #'+((parseInt(sa.slice(-2),16)^parseInt(owner.slice(-2),16))&255)}}catch(e){}
       if(!(liab>0)&&!(col>0))return;
-      out.push({market:(cs.join('+')||'collateral')+' / '+(bs||'debt'),sup:col,bor:liab,hf:liab>0?hf:null,
+      var liqLT={};((((b.borrow||{}).liquidity||b.liquidity||{}).collaterals)||[]).forEach(function(c){var v=c.value||{},m=num(v.oracleMid),q=num(v.liquidation);if(c.address&&m>0&&q>0)liqLT[String(c.address).toLowerCase()]=q/m});
+      var dc=(Array.isArray(b.collaterals)?b.collaterals:[]).map(function(c){var v=c.vault||{},as=v.asset||{},va=String(c.vaultAddress||v.address||'').toLowerCase();
+        return {sym:eulerSym(c)||'?',usd:num(c.suppliedValueUsd)||0,amt:units(c.assets,as.decimals),lt:liqLT[va]||num(b.liquidationLTV)||num(b.accountLiquidationLTV)||0.8}});
+      var bw=b.borrow||{},bas=(bw.vault&&bw.vault.asset)||(b.borrowVault&&b.borrowVault.asset)||{};
+      var d=mkD(dc,[{sym:bs||bas.symbol||'debt',usd:liab||0,amt:units(b.borrowed!=null?b.borrowed:bw.borrowed,bas.decimals)}],liab>0?hf:null);
+      out.push({d:d,sub:String(b.subAccount||'')+String(bs||''),acctTag:idx.replace(' · ',''),market:(cs.join('+')||'collateral')+' / '+(bs||'debt'),sup:col,bor:liab,hf:liab>0?hf:null,
         note:cn+idx+(liab>0?'':' · no debt'),swap:1,chain:chain})});
     if(!out.length){var sv=0;(pf.savings||[]).forEach(function(x){sv+=num(x.suppliedValueUsd)||0});if(sv>0)out.push({market:'Savings only',sup:sv,bor:0,hf:null,note:cn+' · no borrow'})}
     return out;
@@ -2399,7 +2536,10 @@ function euler(a){
 function kamino(a){
   if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a.addr))return Promise.reject(new Error('Not a valid Solana address'));
   var mk=[KAMINO_MAIN].concat((a.mkts||'').split(/[\s,]+/).filter(function(x){return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x)&&x!==KAMINO_MAIN}));
-  return Promise.all(mk.map(function(m){return getJ('https://api.kamino.finance/kamino-market/'+m+'/users/'+a.addr+'/obligations?env=mainnet-beta').then(function(j){return {m:m,j:j}}).catch(function(e){return {m:m,err:e}})})).then(function(rs){
+  return Promise.all(mk.map(function(m){
+    var base='https://api.kamino.finance/kamino-market/'+m;
+    return Promise.all([getJ(base+'/users/'+a.addr+'/obligations?env=mainnet-beta'),getJ(base+'/reserves/metrics?env=mainnet-beta').catch(function(){return []})])
+      .then(function(x){return {m:m,j:x[0],met:x[1]}}).catch(function(e){return {m:m,err:e}})})).then(function(rs){
     var out=[],okAny=false,lastErr=null;
     rs.forEach(function(r,idx){if(r.err){lastErr=r.err;return}okAny=true;
       var arr=Array.isArray(r.j)?r.j:(r.j&&(r.j.obligations||r.j.items))||[];
@@ -2411,7 +2551,19 @@ function kamino(a){
         if(bor>0){if(lim>0)hf=lim/bor;else if(ltv>0&&lltv>0)hf=lltv/ltv;else note='found, but health could not be worked out'}
         if(dep==null&&bor==null&&hf==null&&!note)note='found, unfamiliar format';
         if(!(dep>0)&&!(bor>0)&&!note)return;
-        out.push({market:idx===0?'Kamino main market':'Kamino market '+r.m.slice(0,4)+'…',sup:dep,bor:bor,hf:bor>0?hf:null,note:note||(bor>0?'':'no debt')})});
+        var res={};(Array.isArray(r.met)?r.met:[]).forEach(function(x){res[x.reserve]=x});
+        var known=true;
+        function legs(list,key){return ((ob.state&&ob.state[list])||[]).map(function(l){
+          var usdV=(num(l.marketValueSf)||0)/Math.pow(2,60);if(!(usdV>0))return null;
+          var x=res[l[key]];if(!x){known=false;return null}
+          var px=num(x.totalSupply)>0?num(x.totalSupplyUsd)/num(x.totalSupply):null;
+          return {sym:x.liquidityToken||'?',usd:usdV,amt:px>0?usdV/px:null}}).filter(Boolean)}
+        var dc=legs('deposits','depositReserve'),dd=legs('borrows','borrowReserve');
+        var sc=dc.reduce(function(s,c){return s+c.usd},0),sdbt=dd.reduce(function(s,c){return s+c.usd},0);
+        var lt=(hf>0&&sc>0&&sdbt>0)?hf*sdbt/sc:(lltv>0?lltv:0.75);
+        dc.forEach(function(c){c.lt=lt});
+        var d=known?mkD(dc,dd,bor>0?hf:null):null;
+        out.push({d:d,chain:'sol',sub:r.m+(ob.obligationAddress||''),market:idx===0?'Kamino main market':'Kamino market '+r.m.slice(0,4)+'…',sup:dep,bor:bor,hf:bor>0?hf:null,note:note||(bor>0?'':'no debt')})});
     });
     if(!okAny&&lastErr)throw lastErr;
     return out;
@@ -2433,7 +2585,9 @@ function jup(a){
       if(p.isLiquidated)note='liquidated';
       else if(!(b>0))note='no debt';
       else if(hf==null)note='health not available from the feed';
-      return {market:(st.symbol||'?')+' / '+(bt.symbol||'?'),sup:supU,bor:b>0?borU:0,hf:b>0?hf:null,note:note}});
+      var lt=thr!=null?(thr>100?thr/1000:(thr>1?thr/100:thr)):0;
+      var d=(lt>0&&supU>0)?mkD([{sym:st.symbol||'?',usd:supU,amt:s/Math.pow(10,sd),lt:lt}],[{sym:bt.symbol||'?',usd:borU||0,amt:b!=null?b/Math.pow(10,bd):null}],b>0?hf:null):null;
+      return {d:d,chain:'sol',sub:String(p.id!=null?p.id:(p.nftId!=null?p.nftId:''))+(v.id!=null?'v'+v.id:'')+(st.symbol||'')+(bt.symbol||''),market:(st.symbol||'?')+' / '+(bt.symbol||'?'),sup:supU,bor:b>0?borU:0,hf:b>0?hf:null,note:note}});
   });
 }
 var RUN={morpho:morpho,euler:euler,kamino:kamino,jup:jup,fluid:function(){return Promise.resolve([])}};
@@ -2443,10 +2597,11 @@ function checkAlerts(a,pos){
     if(p.hf<f&&!alerted[k]){alerted[k]=1;try{DD.alert&&DD.alert(NAMES[a.p]+' "'+(a.label||a.addr.slice(0,6))+'" ('+p.market+') health factor is '+p.hf.toFixed(2)+', below your floor of '+f.toFixed(2)+'. Add collateral or repay some debt.','hf','risk')}catch(e){}}
     else if(p.hf>=f+0.05)alerted[k]=0})
 }
+function announce(){try{document.dispatchEvent(new Event('dd:lend'))}catch(e){}}
 function refresh(){
   if(busy||!L.accts.length){drawList();drawOut();return}
   busy=true;L.accts.forEach(function(a){var r=RES[id(a)]||(RES[id(a)]={pos:[]});r.loading=true;r.err=null});drawList();drawOut();
-  Promise.all(L.accts.map(function(a){return RUN[a.p](a).then(function(pos){RES[id(a)]={pos:pos};checkAlerts(a,pos)},function(e){RES[id(a)]={pos:[],err:(e&&e.name==='AbortError')?'timed out':(e&&e.message||'failed')}})})).then(function(){busy=false;drawList();drawOut()});
+  Promise.all(L.accts.map(function(a){return RUN[a.p](a).then(function(pos){RES[id(a)]={pos:pos};checkAlerts(a,pos)},function(e){RES[id(a)]={pos:[],err:(e&&e.name==='AbortError')?'timed out':(e&&e.message||'failed')}})})).then(function(){busy=false;drawList();drawOut();announce()});
 }
 function init(){
   if(!$('lmPanel'))return;
@@ -2458,13 +2613,14 @@ function init(){
     if(L.accts.some(function(x){return id(x)===id(a)})){return}
     L.accts.push(a);save();$('lmAddr').value='';$('lmLabel').value='';refresh()};
   $('lmJupSave').onclick=function(){L.jupKey=$('lmJupKey').value.trim();save();refresh()};
-  $('lmList').onclick=function(e){var b=e.target.closest('[data-lmrm]');if(!b)return;var i=+b.getAttribute('data-lmrm');delete RES[id(L.accts[i])];L.accts.splice(i,1);save();drawList();drawOut()};
+  $('lmList').onclick=function(e){var b=e.target.closest('[data-lmrm]');if(!b)return;var i=+b.getAttribute('data-lmrm');delete RES[id(L.accts[i])];L.accts.splice(i,1);save();drawList();drawOut();announce()};
   drawList();drawOut();
   if(L.accts.length)refresh();
   setInterval(function(){if(L.accts.length)refresh()},90000);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 window.DD=window.DD||{};DD.lend=function(){return L.accts.map(function(a){return {acct:a,res:RES[id(a)]}})};
+DD.lendRefresh=refresh;DD.lendNet=function(net){var n=EUL.concat([['10','Optimism'],['137','Polygon'],['sol','Solana']]).filter(function(x){return x[0]===String(net)})[0];return n?n[1]:String(net)};
 })();
 </script>
 <!-- BWS COMPASS (shared navigator) -->
