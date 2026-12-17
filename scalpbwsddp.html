@@ -137,7 +137,7 @@ a.clk{font-size:11px;font-weight:700;color:var(--ta,#35f0ff);text-decoration:non
 <div id="app" class="hidden">
 <header>
   <h1>Scalp <b>Scanner</b> <span class="tag">PAID MEMBERS</span></h1>
-  <p class="sub">Looks for possible scalp setups on the <b>1-hour, 4-hour and daily</b> charts. Each reading uses volume, volatility (ATR), RSI, MACD and the 5 and 21 EMA, and scores long and short from 0 to 100. Only <b>closed candles</b> are used, so a setup never changes while you are looking at it. It also scans <b>stocks, ETFs and tokenized stocks</b>.</p>
+  <p class="sub">Looks for possible scalp setups on the <b>1-hour, 4-hour and daily</b> charts. Each reading uses volume, volatility (ATR), RSI, MACD and the 5 and 21 EMA, and scores long and short from 0 to 100. Only <b>closed candles</b> are used, so a setup never changes while you are looking at it. It also scans <b>Robinhood stock and ETF tokens</b>, which trade on-chain around the clock.</p>
 </header>
 
 <main>
@@ -156,13 +156,13 @@ a.clk{font-size:11px;font-weight:700;color:var(--ta,#35f0ff);text-decoration:non
       <label class="f">Show setups scoring at least <span id="minV" class="mono"></span>
         <input type="range" id="minScore" min="40" max="95" step="5" value="65">
       </label>
-      <label class="f">Stocks and tokenized stocks
-        <select id="useStk"><option value="1">On: scan the stock list below</option><option value="0">Off: crypto only</option></select>
+      <label class="f">Robinhood stock tokens
+        <select id="useStk"><option value="1">On: scan the token list below</option><option value="0">Off: crypto only</option></select>
       </label>
     </div>
     <div class="grid" style="margin-top:6px">
-      <label class="f">Stock tickers to scan (comma separated, up to 40)
-        <input type="text" id="stkList" placeholder="NVDA, TSLA, AAPL" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <label class="f">Robinhood stock tokens to scan (tickers, comma separated, up to 40)
+        <input type="text" id="stkList" placeholder="NVDA, TSLA, SPY" autocomplete="off" autocapitalize="characters" spellcheck="false">
       </label>
     </div>
     <div class="acts">
@@ -171,11 +171,11 @@ a.clk{font-size:11px;font-weight:700;color:var(--ta,#35f0ff);text-decoration:non
       <label class="chk"><input type="checkbox" id="auto" checked> Re-scan every 5 minutes while this page is open</label>
     </div>
     <div class="grid" style="margin-top:6px">
-      <label class="f">Add to my watchlist (crypto or stock ticker, or contract address)
+      <label class="f">Add to my watchlist (crypto or Robinhood stock token ticker, or contract address)
         <input type="text" id="addQ" placeholder="SOL, or 0x... or a Solana mint" autocomplete="off" autocapitalize="off" spellcheck="false">
       </label>
-      <label class="f">Network (contract addresses) or pick Stock
-        <select id="addNet"><option value="auto">Auto</option><option value="stock">Stock or ETF ticker</option><option value="eth">Ethereum</option><option value="base">Base</option><option value="solana">Solana</option><option value="bsc">BNB Chain</option><option value="arbitrum">Arbitrum</option><option value="avax">Avalanche</option><option value="polygon_pos">Polygon</option></select>
+      <label class="f">Network (contract addresses) or pick Robinhood stock token
+        <select id="addNet"><option value="auto">Auto</option><option value="stock">Robinhood stock token (ticker)</option><option value="robinhood">Robinhood Chain (contract address)</option><option value="eth">Ethereum</option><option value="base">Base</option><option value="solana">Solana</option><option value="bsc">BNB Chain</option><option value="arbitrum">Arbitrum</option><option value="avax">Avalanche</option><option value="polygon_pos">Polygon</option></select>
       </label>
       <div class="acts" style="margin:0"><button class="btn sec" id="addBtn" type="button">Add to watchlist</button><button class="btn" id="scan" type="button">Scan now</button></div>
     </div>
@@ -245,7 +245,7 @@ a.clk{font-size:11px;font-weight:700;color:var(--ta,#35f0ff);text-decoration:non
         <li><b>History check:</b> the scanner replays the same rule across the candles it loaded and counts how often price reached Target 1 before the stop. A candle that touches both counts as a loss. A short history is a small sample, so treat it as a sanity check, not a promise.</li>
       </ul>
     </details>
-    <div class="note">Prices come from Binance public data, with CryptoCompare as a backup. Contract-address tokens come from GeckoTerminal. Top-100 list from CoinGecko, with stablecoins and wrapped copies left out. <b>Stocks and ETFs:</b> Yahoo Finance chart data. If Yahoo cannot be reached from your browser, the scanner looks for a tokenized version (such as TSLAx or TSLAon) on a DEX through GeckoTerminal and marks it. Stock candles exist only while the market is open, so on nights and weekends the newest candle is from the last session. 4-hour stock candles join four consecutive 1-hour candles. The daily candle appears the morning after it closes. Prices can be delayed. Tokenized stocks trade thinly, so spreads and slippage can be large.</div>
+    <div class="note">Prices come from Binance public data, with CryptoCompare as a backup. Contract-address tokens come from GeckoTerminal. Top-100 list from CoinGecko, with stablecoins and wrapped copies left out. <b>Stocks and ETFs:</b> the Robinhood stock tokens that trade on Robinhood Chain, priced from their busiest pool in US dollars through GeckoTerminal (the list matches CoinGecko's Robinhood issuer page). These tokens trade 24 hours a day, so there are candles on nights and weekends too, but they trade thinly: a token with no recent trades is skipped, and spreads and slippage can be large. The 4-hour reading joins the hourly candles by clock time. The daily candle appears the morning after it closes. GeckoTerminal allows about 30 requests a minute, so stock tokens are read one at a time at a steady pace. Prices can be delayed. These are synthetic tokens issued by Robinhood Europe, not shares, and are not open to US persons.</div>
   </section>
 </main>
 </div>
@@ -485,12 +485,12 @@ var GT='https://api.geckoterminal.com/api/v2',poolCache={};
 function isAddr(q){return /^0x[a-fA-F0-9]{40}$/.test(q)||/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q)}
 function gtPool(q,net){
   var key=q+'|'+net;if(poolCache[key])return Promise.resolve(poolCache[key]);
-  var p=(net&&net!=='auto')?getJ(GT+'/networks/'+net+'/tokens/'+q+'/pools?page=1'):getJ(GT+'/search/pools?query='+encodeURIComponent(q)+'&page=1');
+  var p=(net&&net!=='auto')?gtGet(GT+'/networks/'+net+'/tokens/'+q+'/pools?page=1'):gtGet(GT+'/search/pools?query='+encodeURIComponent(q)+'&page=1');
   return p.then(function(j){
     var want=q.toLowerCase(),list=(j.data||[]).map(function(p){
       var rel=p.relationships||{},a=p.attributes||{},b=((rel.base_token||{}).data||{}).id||'',qt=((rel.quote_token||{}).data||{}).id||'';
       var side=b.toLowerCase().slice(-want.length-1)==='_'+want?'base':qt.toLowerCase().slice(-want.length-1)==='_'+want?'quote':null;
-      return{addr:a.address,name:a.name||'pool',net:((rel.network||{}).data||{}).id||net,side:side||(net&&net!=='auto'?'base':null),liq:+a.reserve_in_usd||0};
+      return{addr:a.address,name:a.name||'pool',net:((rel.network||{}).data||{}).id||String(p.id||'').split('_')[0]||net,side:side||(net&&net!=='auto'?'base':null),liq:+a.reserve_in_usd||0};
     }).filter(function(p){return p.side}).sort(function(a,b){return b.liq-a.liq});
     if(!list.length)throw new Error('no DEX pool found for '+q);
     poolCache[key]=list[0];return list[0];
@@ -499,7 +499,7 @@ function gtPool(q,net){
 function gecko(q,net,tf){
   return gtPool(q,net).then(function(pool){
     var spec={'1h':['hour',1],'4h':['hour',4],'1d':['day',1]}[tf];
-    return getJ(GT+'/networks/'+pool.net+'/pools/'+pool.addr+'/ohlcv/'+spec[0]+'?aggregate='+spec[1]+'&limit='+LIMIT[tf]+'&currency=usd&token='+pool.side).then(function(j){
+    return gtGet(GT+'/networks/'+pool.net+'/pools/'+pool.addr+'/ohlcv/'+spec[0]+'?aggregate='+spec[1]+'&limit='+LIMIT[tf]+'&currency=usd&token='+pool.side).then(function(j){
       var l=(((j.data||{}).attributes||{}).ohlcv_list)||[];
       var a=l.map(function(r){return{t:r[0]*1000,o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]}}).sort(function(x,y){return x.t-y.t});
       if(a.length<C.WARM+5)throw new Error('only '+a.length+' candles of history');
@@ -514,64 +514,81 @@ function candles(tok,tf){
 }
 
 var WARMN=C.WARM+5;
-var GTJ=function(path){return getJ(GT+path)};
-/* ---------- stocks and tokenized stocks ---------- */
-var STK_DEFAULT='NVDA,TSLA,AAPL,MSFT,AMZN,GOOGL,META,COIN,MSTR,HOOD,SPY,QQQ';
-var yahooDown=0;
-function stkSym(s){return String(s||'').toUpperCase().replace(/[^A-Z0-9.\-]/g,'').replace(/\./g,'-')}
+/* ---------- GeckoTerminal calls, paced ----------
+   GeckoTerminal's free service allows about 30 calls a minute. Every call goes through one line with a gap
+   between calls, and a refused call is retried after a pause, so a long scan no longer gets cut off partway. */
+var GT_GAP=2300,gtNext=0;
+function gtSlot(){var now=Date.now(),at=Math.max(now,gtNext);gtNext=at+GT_GAP;return new Promise(function(r){setTimeout(r,at-now)})}
+function gtGet(u,tries){
+  tries=tries||0;
+  return gtSlot().then(function(){return getJ(u,15000)}).catch(function(e){
+    var m=String(e&&e.message||'');
+    var limited=m==='HTTP 429'||/Failed to fetch|NetworkError|Load failed|aborted/i.test(m);   /* a refused call often shows up as a browser network error */
+    if(limited&&tries<2){gtNext=Math.max(gtNext,Date.now())+15000;return gtGet(u,tries+1)}
+    throw e;
+  });
+}
+var GTJ=function(path){return gtGet(GT+path)};
+
+/* ---------- Robinhood stock tokens (Robinhood Chain, prices read through GeckoTerminal) ---------- */
+var STK_DEFAULT='NVDA,SPY,QQQ,GOOGL,MSTR,META,TSLA,AAPL,COIN,AMD,AMZN,PLTR,MSFT,CRCL,GLD,SLV,MU,SPCX,ANT,TSM';
+var STK_OLD_DEFAULT='NVDA,TSLA,AAPL,MSFT,AMZN,GOOGL,META,COIN,MSTR,HOOD,SPY,QQQ';
+var RH_NET='robinhood',RH_TTL=3*864e5;
+var RH_SEED={"NVDA":["0x62ab521f71431f78ac374cdbadc6cda3c8916b6c","0xd0601ce157db5bdc3162bbac2a2c8af5320d9eec"],"SPY":["0x4a9b7ccba4a3cd9ee604afa95d3dfa77d0d593e5","0x117cc2133c37b721f49de2a7a74833232b3b4c0c"],"QQQ":["0x8493982435e4273028008cd181c84c0d6a548f96792fdb5acddcbb6a8c82d305","0xd5f3879160bc7c32ebb4dc785f8a4f505888de68"],"GOOGL":["0x845c8384db587aec362e276d705cc333ba525ee3","0x2e0847e8910a9732eb3fb1bb4b70a580adad4fe3"],"MSTR":["0x961888ccca612ee3f1d68508456bf893e1887014","0xec262a75e413fafd0df80480274532c79d42da09"],"TSM":["0x4c862e5846659b086fe73896bbb9058513417e4e6938a1be93aeb7a768fa5754","0x58ffe4a942d3885baa22d7520691f611ef09e7aa"],"META":["0x8dc0387af606d84be8e4c2fc1da7bdc6d467337e9f3e075113f968922a190847","0xc0d6457c16cc70d6790dd43521c899c87ce02f35"],"TSLA":["0x3ea70ce0b34473692549f97e630a1d82dc05cea94fa55f81b50f10c8c6d8186f","0x322f0929c4625ed5bad873c95208d54e1c003b2d"],"AAPL":["0x6a4fc50b14f6d390340bd0bd2fcdb1752852a099","0xaf3d76f1834a1d425780943c99ea8a608f8a93f9"],"COIN":["0x6707aeac7d0e519b083219d27bb427364363183a","0x6330d8c3178a418788df01a47479c0ce7ccf450b"],"AMD":["0xe6e17efdbdd916526293cf1b509171be4ffb04f47c4a5fe1a7367acdaa6ffd82","0x86923f96303d656e4aa86d9d42d1e57ad2023fdc"],"AMZN":["0x8ac92da74ab5f3b1d024dc1943ad7e15dc4179ef","0x12f190a9f9d7d37a250758b26824b97ce941bf54"],"PLTR":["0xb8d9b6b622bb03dd06d95790553f327710a73d85d845a59fa9e652638ca96ae6","0x894e1ec2d74ffe5aef8dc8a9e84686accb964f2a"],"MSFT":["0x18074ca08154f613c70444ef22793ff1875e9bdc92bab25a5ee0f39107c77258","0xe93237c50d904957cf27e7b1133b510c669c2e74"],"CRCL":["0x654e4143e82a5824445ade0824351c2a9acd95a8","0xdf0992e440dd0be65bd8439b609d6d4366bf1cb5"],"GLD":["0x26250ba84465454bc731f710e46f1f32b167d66b","0xc9a981fee1f9dec688bb123ccdecc63d0debfc4e"],"SLV":["0x48abc7052509caf820c4c22559f08381f9afd823","0x411efb0e7f985935daec3d4c3ebaea0d0ad7d89f"],"MU":["0xd057b1bc54917855bbee58ead58647f47cab35e5","0xff080c8ce2e5feadaca0da81314ae59d232d4afd"],"SPCX":["0x79ac9e4f5382b2157ad06ce57392ad3677a09c83","0x4a0e65a3eccec6dbe60ae065f2e7bb85fae35eea"],"ANT":["0x75ae79fd767a7cc410ab4eed13f8d3498e878d6a","0xbbb6c29bcc3a1028a2b54310df73f4f7a3bcb373"],"HIMS":["0x67983c0d78cea3a8b4a5cc283feeeefd278a8ae5c6504b983b0c72bde13d1c0c","0xccee82fe024c36fa15e1005ede3e9e4787e23d09"]};   /* ticker: [busiest pool, token address]. Saves the lookups on the first scan. */
+var rhCache=(function(){var c={};try{var v=JSON.parse(localStorage.getItem('dd_scalp_rh')||'null');if(v&&typeof v==='object')c=v}catch(e){}
+  Object.keys(RH_SEED).forEach(function(k){if(!c[k])c[k]={a:RH_SEED[k][0],k:RH_SEED[k][1],ts:Date.now()}});return c})();
+function rhSave(){try{localStorage.setItem('dd_scalp_rh',JSON.stringify(rhCache))}catch(e){}}
+function stkSym(s){return String(s||'').toUpperCase().replace(/[^A-Z0-9\-]/g,'')}
 function stkList(){return String(S.stkList==null?STK_DEFAULT:S.stkList).split(/[\s,;]+/).map(stkSym).filter(Boolean).filter(function(s,i,a){return a.indexOf(s)===i}).slice(0,40)}
-function aggN(cs,n){            /* join n consecutive bars into one bar; a short last group is still open, so it is dropped */
-  var out=[];for(var i=0;i+n<=cs.length;i+=n){var g=cs.slice(i,i+n),v=0,h=-Infinity,l=Infinity;g.forEach(function(x){v+=x.v;if(x.h>h)h=x.h;if(x.l<l)l=x.l});out.push({t:g[0].t,o:g[0].o,h:h,l:l,c:g[g.length-1].c,v:v})}
-  return out;
-}
-function yahoo(sym,tf){
-  if(yahooDown&&Date.now()<yahooDown)return Promise.reject(new Error('yahoo skipped'));
-  var spec={'1h':['1h','6mo'],'4h':['1h','1y'],'1d':['1d','2y'],'1w':['1wk','5y']}[tf];
-  return getJ('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?interval='+spec[0]+'&range='+spec[1]+'&includePrePost=false',15000).then(function(j){
-    var r=j&&j.chart&&j.chart.result&&j.chart.result[0];if(!r||!r.timestamp)throw new Error('no stock data for '+sym);
-    var q=(r.indicators&&r.indicators.quote&&r.indicators.quote[0])||{},cs=[];
-    r.timestamp.forEach(function(t,i){if(q.close&&q.close[i]>0&&q.open[i]>0&&q.high[i]>0&&q.low[i]>0)cs.push({t:t*1000,o:+q.open[i],h:+q.high[i],l:+q.low[i],c:+q.close[i],v:+(q.volume&&q.volume[i]||0)})});
-    if(tf==='4h')cs=aggN(cs,4);
-    else cs=dropOpen(cs,tf);
-    if(cs.length<WARMN)throw new Error('only '+cs.length+' candles for '+sym);
-    return cs.slice(-LIMIT[tf]);
-  },function(e){if(!e.status)yahooDown=Date.now()+600000;throw e});   /* a network or browser block: stop retrying for 10 minutes and use the tokenized fallback */
-}
 var stkPools={};
 function stkPool(sym){
+  var c=rhCache[sym];
+  if(c&&Date.now()-c.ts<RH_TTL)return Promise.resolve(c);
   if(stkPools[sym])return stkPools[sym];
-  var names=[sym+'x',sym+'on'];
-  var p=names.reduce(function(chain,nm){return chain.then(function(found){
-    if(found)return found;
-    return GTJ('/search/pools?query='+encodeURIComponent(nm)+'&page=1').then(function(j){
-      var best=null;
-      (j.data||[]).forEach(function(p){
-        var rel=p.relationships||{},a=p.attributes||{},b=((rel.base_token||{}).data||{}).id||'',nmx=String(a.name||'').split(' / ')[0].trim().toLowerCase();
-        if(nmx!==nm.toLowerCase()||!b)return;
-        var liq=+a.reserve_in_usd||0;
-        if(!best||liq>best.liq)best={addr:a.address,net:((rel.network||{}).data||{}).id,token:b.slice(b.indexOf('_')+1),liq:liq,tokenSym:nm};
-      });
-      return best;
-    },function(){return null});
-  })},Promise.resolve(null)).then(function(f){if(!f)throw new Error('no tokenized version of '+sym+' found');return f});
-  stkPools[sym]=p;p.catch(function(){delete stkPools[sym]});return p;
+  var p=gtGet(GT+'/search/pools?query='+encodeURIComponent(sym)+'&network='+RH_NET+'&page=1').then(function(j){
+    var best=null;
+    (j.data||[]).forEach(function(p){
+      var rel=p.relationships||{},a=p.attributes||{},b=((rel.base_token||{}).data||{}).id||'';
+      if(String(p.id).indexOf(RH_NET+'_')!==0||!b)return;
+      if(String(a.name||'').split(' / ')[0].trim().toUpperCase()!==sym)return;   /* the token must be the first name in the pair, so its price is the one we read */
+      var vol=+((a.volume_usd||{}).h24)||0,liq=+a.reserve_in_usd||0;
+      if(!best||vol>best.vol)best={a:a.address,k:b.slice(b.indexOf('_')+1),vol:vol,liq:liq};
+    });
+    if(!best)throw new Error(sym+' is not a Robinhood stock token that trades on-chain');
+    best.ts=Date.now();rhCache[sym]=best;rhSave();return best;
+  }).catch(function(e){if(c)return c;throw e});   /* a refused lookup keeps using the last pool we knew */
+  stkPools[sym]=p;p.then(function(){delete stkPools[sym]},function(){delete stkPools[sym]});return p;
 }
-function stkDex(sym,tf){
-  if(tf==='1w')return Promise.reject(new Error('weekly history is too short for a tokenized stock'));
-  return stkPool(sym).then(function(pl){
-    var spec={'1h':['hour',1],'4h':['hour',4],'1d':['day',1]}[tf];
-    return GTJ('/networks/'+pl.net+'/pools/'+pl.addr+'/ohlcv/'+spec[0]+'?aggregate='+spec[1]+'&limit='+LIMIT[tf]+'&currency=usd&token='+pl.token).then(function(j){
-      var l=(((j.data||{}).attributes||{}).ohlcv_list)||[];
-      var a=l.map(function(r){return{t:r[0]*1000,o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]}}).sort(function(x,y){return x.t-y.t});
-      if(a.length<WARMN)throw new Error('only '+a.length+' candles of tokenized history');
-      return dropOpen(a,tf);
+function rhFetch(pl,kind){
+  var lim=kind==='hour'?1000:300;
+  return gtGet(GT+'/networks/'+RH_NET+'/pools/'+pl.a+'/ohlcv/'+kind+'?aggregate=1&limit='+lim+'&currency=usd&token='+pl.k).then(function(j){
+    var l=(((j.data||{}).attributes||{}).ohlcv_list)||[];
+    return l.map(function(r){return{t:r[0]*1000,o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]}})
+      .filter(function(x){return x.o>0&&x.h>0&&x.l>0&&x.c>0}).sort(function(x,y){return x.t-y.t});
+  });
+}
+function bucket(cs,ms){            /* join hourly bars into bars of ms length by clock time, so a missing hour does not shift the others */
+  var out=[],cur=null;
+  cs.forEach(function(x){var b=Math.floor(x.t/ms)*ms;
+    if(!cur||cur.t!==b){cur={t:b,o:x.o,h:x.h,l:x.l,c:x.c,v:x.v};out.push(cur)}
+    else{if(x.h>cur.h)cur.h=x.h;if(x.l<cur.l)cur.l=x.l;cur.c=x.c;cur.v+=x.v}});
+  return out;
+}
+var rhRun={},MAXAGE={'1h':6*3600e3,'4h':24*3600e3,'1d':3*864e5};
+function stockCandles(tok,tf){
+  var s=stkSym(tok.sym);tok.src='dex';
+  return stkPool(s).then(function(pl){
+    var key=s+(tf==='1d'?'|d':'|h'),pr=rhRun[key];            /* the 1h and 4h readings share one hourly download */
+    if(!pr){pr=rhRun[key]=rhFetch(pl,tf==='1d'?'day':'hour')}
+    return pr.then(function(cs){
+      var out=dropOpen(tf==='4h'?bucket(cs,TFMS['4h']):cs,tf);
+      if(out.length<WARMN)throw new Error('only '+out.length+' candles of history');
+      if(Date.now()-out[out.length-1].t>MAXAGE[tf])throw new Error('no recent trades');   /* thin tokens go quiet; do not call an old candle a live setup */
+      return out.slice(-LIMIT[tf]);
     });
   });
 }
-function stockCandles(tok,tf){
-  var s=stkSym(tok.sym);
-  return yahoo(s,tf).then(function(cs){tok.src='stock';return cs},function(){return stkDex(s,tf).then(function(cs){tok.src='dex';return cs})});
-}
+if(S.stkList===STK_OLD_DEFAULT){S.stkList=null;save()}   /* the old Yahoo list is replaced by the Robinhood list */
 
 /* ---------- universe ---------- */
 function universe(){
@@ -608,20 +625,23 @@ function scan(){
   say('Loading the token list...');
   return universe().then(function(list){
     var toks=list.map(function(x){return{key:x.sym,sym:x.sym,label:x.sym}});
-    if(S.useStk!==0)stkList().forEach(function(x){toks.push({key:'stk:'+x,sym:x,stock:true,label:x+' (stock)'})});
+    if(S.useStk!==0)stkList().forEach(function(x){toks.push({key:'stk:'+x,sym:x,stock:true,label:x+' (RH stock)'})});
     S.added.forEach(function(a){if(!toks.some(function(t){return t.key===a.key}))toks.push({key:a.key,sym:a.sym,q:a.q,addr:a.addr,net:a.net,label:a.label,stock:a.stock})});
     TOK={};toks.forEach(function(t){TOK[t.key]=t;t.data={};t.fail={}});
-    var tasks=[];
-    toks.forEach(function(t){TFS.forEach(function(tf){tasks.push(function(){
+    var tA=[],tB=[];   /* tA: Binance and CryptoCompare, fast. tB: GeckoTerminal (stock tokens, contract addresses), one steady line. */
+    toks.forEach(function(t){TFS.forEach(function(tf){(t.stock||t.addr?tB:tA).push(function(){
       return candles(t,tf).then(function(cs){t.data[tf]=C.indicators(cs)},function(e){t.fail[tf]=e&&e.message||'failed'});
     })})});
-    var failed=0;
-    return pool(tasks,6,function(d,n){$('prog').style.width=(d/n*100)+'%';say('Reading charts: '+d+' of '+n)}).then(function(){
+    var failed=0,total=tA.length+tB.length,doneN=0;
+    function tick(){doneN++;$('prog').style.width=(doneN/total*100)+'%';say('Reading charts: '+doneN+' of '+total+(tB.length?' (stock tokens load at a steady pace, about a minute or two)':''))}
+    rhRun={};
+    return Promise.all([pool(tA,6,tick),pool(tB,3,tick)]).then(function(){
       buildRows(toks);
       toks.forEach(function(t){if(!Object.keys(t.data).length)failed++});
       lastScan=Date.now();
       var shown=filtered().length;
-      say('Done at '+new Date().toLocaleTimeString()+'. '+toks.length+' tokens scanned'+(failed?', '+failed+' had no price data':'')+'. '+shown+' setups match your filters.','ok');
+      var sTot=toks.filter(function(t){return t.stock}).length,sBad=toks.filter(function(t){return t.stock&&!Object.keys(t.data).length}).length;
+      say('Done at '+new Date().toLocaleTimeString()+'. '+toks.length+' tokens scanned'+(failed?', '+failed+' had no price data':'')+'. '+shown+' setups match your filters.'+(sTot?' Stock tokens loaded: '+(sTot-sBad)+' of '+sTot+'.':''),'ok');
       alerts();
     });
   }).catch(function(e){say('Scan failed: '+(e&&e.message||e)+'. Check your connection and press Scan now.','err')})
@@ -656,7 +676,7 @@ function render(){
   tb.innerHTML=rs.slice(0,300).map(function(r,i){
     var e=r.e,rd=e.read,cls=e.side>0?'L':'S',lab=e.side>0?'LONG':'SHORT',lb=e.label==='Strong'?'g':e.label==='Setup'?'b':'y';
     var macd=(rd.hist>0?'+':'-')+(rd.hist>rd.histPrev?' rising':' falling');
-    return '<tr tabindex="0" data-i="'+i+'"><td class="l"><button type="button" class="star'+(watched(r.tok.key)?' on':'')+'" data-star="'+esc(r.tok.key)+'" aria-label="'+(watched(r.tok.key)?'Remove ':'Add ')+esc(r.tok.label)+(watched(r.tok.key)?' from':' to')+' watchlist" aria-pressed="'+(watched(r.tok.key)?'true':'false')+'">'+(watched(r.tok.key)?'\u2605':'\u2606')+'</button><b>'+esc(r.tok.label)+'</b>'+chartLink(r.tok,r.tf)+(r.tok.src==='dex'?' <span class="badge y">tokenized, DEX data</span>':'')+'</td><td>'+r.tf+'</td><td class="sd '+cls+'">'+lab+'</td>'
+    return '<tr tabindex="0" data-i="'+i+'"><td class="l"><button type="button" class="star'+(watched(r.tok.key)?' on':'')+'" data-star="'+esc(r.tok.key)+'" aria-label="'+(watched(r.tok.key)?'Remove ':'Add ')+esc(r.tok.label)+(watched(r.tok.key)?' from':' to')+' watchlist" aria-pressed="'+(watched(r.tok.key)?'true':'false')+'">'+(watched(r.tok.key)?'\u2605':'\u2606')+'</button><b>'+esc(r.tok.label)+'</b>'+chartLink(r.tok,r.tf)+(r.tok.src==='dex'?' <span class="badge y">Robinhood token</span>':'')+'</td><td>'+r.tf+'</td><td class="sd '+cls+'">'+lab+'</td>'
       +'<td><span class="bar"><i style="width:'+e.score+'%"></i></span>'+e.score+' <span class="badge '+lb+'">'+e.label+'</span></td>'
       +'<td class="mono">'+fmt(r.L.entry)+'</td><td class="mono">'+fmt(r.L.stop)+'</td><td class="mono">'+fmt(r.L.t1)+'</td><td class="mono">'+fmt(r.L.t2)+'</td>'
       +'<td>'+rd.rsi.toFixed(0)+'</td><td>'+macd+'</td><td>'+rd.relVol.toFixed(1)+'x</td><td>'+rd.atrPct.toFixed(2)+'</td>'
@@ -775,7 +795,7 @@ $('addBtn').onclick=function(){
   var q=($('addQ').value||'').trim();if(!q)return;
   var addr=/^0x[a-fA-F0-9]{40}$/.test(q)||(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q)&&!/^[A-Za-z]{2,10}$/.test(q));
   var isStk=!addr&&$('addNet').value==='stock';
-  var item=isStk?{key:'stk:'+stkSym(q),sym:stkSym(q),stock:true,label:stkSym(q)+' (stock)'}:addr?{key:q.toLowerCase(),sym:q,q:q,addr:true,net:$('addNet').value,label:q.slice(0,6)+'...'+q.slice(-4)}
+  var item=isStk?{key:'stk:'+stkSym(q),sym:stkSym(q),stock:true,label:stkSym(q)+' (RH stock)'}:addr?{key:q.toLowerCase(),sym:q,q:q,addr:true,net:$('addNet').value,label:q.slice(0,6)+'...'+q.slice(-4)}
               :{key:q.toUpperCase(),sym:q.toUpperCase().replace(/[^A-Z0-9]/g,''),label:q.toUpperCase().replace(/[^A-Z0-9]/g,'')};
   if(!item.sym){return}
   if(S.added.some(function(a){return a.key===item.key})){say('Already added.');return}
