@@ -50,6 +50,10 @@ canvas{width:100%;display:block;background:var(--panel2);border:1px solid var(--
 .badge.on{color:var(--up);border-color:#1f6a43}.badge.off{color:var(--mut)}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;margin-top:8px;color:var(--mut)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.dp{color:var(--blue)}.og{color:#ff8a4c}
+.bkread{min-height:20px;font-size:12.5px;color:var(--mut);margin-top:8px}
+.recon{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:13px;line-height:1.6}
+.kpis6{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}
 .cfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .chk{display:flex;align-items:center;gap:6px;font-size:12.5px}.chk input{accent-color:var(--gold)}
 #toast{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:50;max-width:340px}
@@ -69,9 +73,9 @@ details summary{cursor:pointer;color:var(--gold2)}
 
 <div class="grid2">
   <section class="card">
-    <h2>Portfolio value <span class="row"><button class="btn sm rg on" data-d="30">30D</button><button class="btn sm rg" data-d="90">90D</button><button class="btn sm rg" data-d="365">1Y</button></span></h2>
+    <h2>Portfolio value <span class="row"><button class="btn sm rg on" data-d="30">30D</button><button class="btn sm rg" data-d="90">90D</button><button class="btn sm rg" data-d="365">1Y</button><button class="btn sm rg" data-d="0" title="From your first transaction, up to one year">All</button></span></h2>
     <canvas id="c1" style="height:260px"></canvas>
-    <div class="legend"><span><i style="background:#d9b44a"></i>Value</span><span><i style="background:#5aa9ff"></i>Money you put in</span></div>
+    <div class="legend"><span><i style="background:#d9b44a"></i>Value</span><span><i style="background:#5aa9ff"></i>Money you put in (deposits minus withdrawals)</span></div>
   </section>
   <section class="card">
     <h2>Allocation</h2>
@@ -79,6 +83,17 @@ details summary{cursor:pointer;color:var(--gold2)}
     <div class="legend" id="alLg"></div>
   </section>
 </div>
+
+<section class="card" id="bkCard">
+  <h2>Where your value came from <span class="row"><small>Count each:</small><button class="btn sm gp on" data-g="0">Auto</button><button class="btn sm gp" data-g="1">Day</button><button class="btn sm gp" data-g="7">Week</button><button class="btn sm gp" data-g="30">Month</button></span></h2>
+  <div class="kpis6" id="bkKpis"></div>
+  <canvas id="c3" style="height:280px"></canvas>
+  <div class="legend"><span><i style="background:#5aa9ff"></i>Deposits (money or coins you put in)</span><span><i style="background:#2ecc71"></i>Profit (the market grew your holdings)</span><span><i style="background:#ff8a4c"></i>Withdrawals (money or coins you took out)</span><span><i style="background:#ff5c5c"></i>Loss (the market shrank your holdings)</span></div>
+  <div class="bkread" id="bkRead">Move over a bar to see that period.</div>
+  <div class="recon" id="bkRecon"></div>
+  <div class="tw" style="margin-top:12px"><table><thead><tr><th class="l">Period</th><th>Value at start</th><th>Deposits</th><th>Withdrawals</th><th>Profit</th><th>Loss</th><th>Value at end</th><th>Growth</th></tr></thead><tbody id="bkTb"></tbody></table></div>
+  <div class="note" id="bkNote"></div>
+</section>
 
 <section class="card">
   <h2>Holdings <small>Click Edit or the coin name to change a transaction</small></h2>
@@ -89,18 +104,19 @@ details summary{cursor:pointer;color:var(--gold2)}
   <h2 id="fh">Add a transaction</h2>
   <div class="form">
     <label class="f">Coin symbol<input type="text" id="fs" list="symlist" placeholder="BTC" autocomplete="off"></label>
-    <label class="f">Type<select id="ft"><option value="buy">Buy</option><option value="sell">Sell</option></select></label>
+    <label class="f">Type<select id="ft"><option value="buy">Buy</option><option value="sell">Sell</option><option value="deposit">Deposit</option><option value="withdraw">Withdraw</option></select></label>
     <label class="f">Amount<input type="number" id="fa" step="any" min="0" placeholder="0.5"></label>
-    <label class="f">Price per coin ($)<input type="number" id="fp" step="any" min="0" placeholder="65000"></label>
+    <label class="f"><span id="plab">Price per coin ($)</span><input type="number" id="fp" step="any" min="0" placeholder="65000"></label>
     <label class="f">Date<input type="date" id="fd"></label>
     <label class="f">Fee ($)<input type="number" id="ffee" step="any" min="0" value="0"></label>
     <label class="f">Note<input type="text" id="fn" placeholder="optional" maxlength="60"></label>
     <div class="row"><button class="btn gold" id="fadd">Add</button><button class="btn" id="fcur" title="Fill price with today's price">Use today's price</button><button class="btn" id="fcancel" style="display:none">Cancel edit</button></div>
   </div>
   <datalist id="symlist"></datalist>
+  <div id="thint" class="note"></div>
   <div id="fmsg" class="note"></div>
   <details style="margin-top:12px"><summary>Import / export / backup</summary>
-    <div class="row" style="margin-top:8px"><button class="btn" id="exp">Download my transactions (CSV)</button><input type="file" id="imp" accept=".csv,.txt"><span class="note">CSV columns: symbol, type, amount, price, date (YYYY-MM-DD), fee</span></div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="exp">Download my transactions (CSV)</button><input type="file" id="imp" accept=".csv,.txt"><span class="note">CSV columns: symbol, type (buy, sell, deposit or withdraw), amount, price, date (YYYY-MM-DD), fee</span></div>
   </details>
 </section>
 
@@ -202,12 +218,23 @@ function refresh(){
     render();checkAlerts();
   });
 }
+/* ---------- transaction types ----------
+   buy      = you spent new money on a coin      -> counts as a DEPOSIT (money in)
+   sell     = you sold a coin and took the money -> counts as a WITHDRAWAL (money out)
+   deposit  = you moved coins in from elsewhere  -> DEPOSIT, valued at the price you enter
+   withdraw = you moved coins out                -> WITHDRAWAL, valued at the price you enter
+   Whatever is left after deposits and withdrawals is profit (value grew) or loss (value shrank). */
+function isIn(t){return t==='buy'||t==='deposit'}
+function flowOf(q){var g=q.amt*q.price,f=q.fee||0;return isIn(q.type)?g+f:-(g-f)}
+function typeName(t){return t==='buy'?'Buy':t==='sell'?'Sell':t==='deposit'?'Deposit':'Withdraw'}
+function typeCls(t){return t==='buy'?'up':t==='sell'?'dn':t==='deposit'?'dp':'og'}
 /* ---------- positions ---------- */
 function positions(){
   var pos={},tx=S.tx.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
   tx.forEach(function(t){
     var p=pos[t.sym]||(pos[t.sym]={sym:t.sym,amt:0,cost:0,real:0,invested:0});
-    if(t.type==='buy'){p.cost+=t.amt*t.price+(t.fee||0);p.amt+=t.amt;p.invested+=t.amt*t.price+(t.fee||0)}
+    if(isIn(t.type)){p.cost+=t.amt*t.price+(t.fee||0);p.amt+=t.amt;p.invested+=t.amt*t.price+(t.fee||0)}
+    else if(t.type==='withdraw'){var avw=p.amt>0?p.cost/p.amt:0,qw=Math.min(t.amt,p.amt);p.cost-=qw*avw;p.amt-=qw}
     else{var avg=p.amt>0?p.cost/p.amt:0,q=Math.min(t.amt,p.amt);p.real+=q*t.price-(t.fee||0)-q*avg;p.cost-=q*avg;p.amt-=q}
   });
   return Object.keys(pos).map(function(k){return pos[k]});
@@ -232,7 +259,7 @@ function render(){
   function k(t,v,s,c){return '<div class="kpi"><div class="t">'+t+'</div><div class="v '+(c||'')+'">'+v+'</div><div class="s">'+s+'</div></div>'}
   $('hb').innerHTML=ps.length?ps.map(function(p,i){return '<tr><td class="l"><span class="sym" style="color:'+COL[i%COL.length]+'">'+esc(p.sym)+'</span></td><td>'+amt(p.amt)+'</td><td>'+(p.amt>0?px(p.cost/p.amt):'—')+'</td><td>'+(p.price==null?'<span class="mut">no price</span>':px(p.price))+'</td><td class="'+cls(p.ch||0)+'">'+(p.ch==null?'—':pc(p.ch))+'</td><td>'+usd(p.value)+'</td><td class="'+cls(p.pl||0)+'">'+(p.pl==null?'—':usd(p.pl)+' ('+pc(p.plp,1)+')')+'</td><td>'+(T.val>0?(p.value/T.val*100).toFixed(1)+'%':'—')+'</td><td class="'+cls(p.real)+'">'+(p.real?usd(p.real):'—')+'</td><td><button class="btn sm" data-add="'+esc(p.sym)+'">+ Add</button></td></tr>'}).join(''):'<tr><td colspan="10" class="empty">No holdings yet. Add your first buy below.</td></tr>';
   var txs=S.tx.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});
-  $('tb').innerHTML=txs.length?txs.map(function(t){return '<tr><td class="l">'+esc(t.date)+'</td><td class="l sym">'+esc(t.sym)+'</td><td class="l '+(t.type==='buy'?'up':'dn')+'">'+t.type+'</td><td>'+amt(t.amt)+'</td><td>'+px(t.price)+'</td><td>'+usd(t.amt*t.price)+'</td><td>'+(t.fee?usd(t.fee):'—')+'</td><td class="l mut">'+esc(t.note||'')+'</td><td><button class="btn sm" data-edit="'+t.id+'">Edit</button> <button class="btn sm" data-del="'+t.id+'">Delete</button></td></tr>'}).join(''):'<tr><td colspan="9" class="empty">Nothing here yet.</td></tr>';
+  $('tb').innerHTML=txs.length?txs.map(function(t){return '<tr><td class="l">'+esc(t.date)+'</td><td class="l sym">'+esc(t.sym)+'</td><td class="l '+typeCls(t.type)+'">'+typeName(t.type)+'</td><td>'+amt(t.amt)+'</td><td>'+px(t.price)+'</td><td>'+usd(t.amt*t.price)+'</td><td>'+(t.fee?usd(t.fee):'—')+'</td><td class="l mut">'+esc(t.note||'')+'</td><td><button class="btn sm" data-edit="'+t.id+'">Edit</button> <button class="btn sm" data-del="'+t.id+'">Delete</button></td></tr>'}).join(''):'<tr><td colspan="9" class="empty">Nothing here yet.</td></tr>';
   donut(ps,T.val);drawChart();renderAlerts();
 }
 function donut(ps,total){
@@ -243,26 +270,48 @@ function donut(ps,total){
   x.beginPath();x.arc(cx,cy,R*.58,0,7);x.fillStyle='#1a1d25';x.fill();x.fillStyle='#e9e7e1';x.textAlign='center';x.font='600 15px system-ui';x.fillText(usd(total,0),cx,cy+5);
   $('alLg').innerHTML=ps.slice(0,10).map(function(p,i){return '<span><i style="background:'+COL[i%COL.length]+'"></i>'+esc(p.sym)+' '+(p.value/total*100).toFixed(1)+'%</span>'}).join('');
 }
-/* ---------- history chart ---------- */
-var HIST={},rangeD=30;
+/* ---------- value over time + where the value came from ---------- */
+var HIST={},rangeD=30,grpD=0,DAY=864e5,SER=null,BK=null;
+var CB='#5aa9ff',CP='#2ecc71',CW='#ff8a4c',CL='#ff5c5c';
 function loadHist(sym){
   if(HIST[sym]!==undefined)return Promise.resolve();HIST[sym]=null;
   return getJ('https://data-api.binance.vision/api/v3/klines?symbol='+sym+'USDT&interval=1d&limit=400').then(function(a){HIST[sym]=a.map(function(k){return[k[0],+k[4]]})})
    .catch(function(){return getJ('https://min-api.cryptocompare.com/data/v2/histoday?fsym='+sym+'&tsym=USD&limit=400').then(function(j){HIST[sym]=((j.Data&&j.Data.Data)||[]).map(function(q){return[q.time*1000,q.close]})})}).catch(function(){HIST[sym]=null});
 }
+function histOK(s){return !!STABLES[s]||!!(HIST[s]&&HIST[s].length)}
+function priceAt(s,t){if(STABLES[s])return 1;var H=HIST[s];if(!H||!H.length)return null;for(var i=H.length-1;i>=0;i--){if(H[i][0]<=t)return H[i][1]}return H[0][1]}
+function spanDays(){
+  if(rangeD>0)return rangeD;
+  var first=null,now=Math.floor(Date.now()/DAY)*DAY;S.tx.forEach(function(q){if(first==null||q.date<first)first=q.date});
+  var f=first?Date.parse(first+'T00:00:00Z'):now;
+  return Math.max(7,Math.min(395,Math.ceil((now-f)/DAY)+1));
+}
+/* One value for every day, plus what was put in and taken out that day. */
+function buildSeries(n){
+  var now=Math.floor(Date.now()/DAY)*DAY,days=[],val=[],inv=[],fin=[],fout=[];
+  for(var d=n;d>=0;d--)days.push(now-d*DAY);
+  var tx=S.tx.slice().sort(function(a,b){return a.date<b.date?-1:1});
+  days.forEach(function(t){
+    var end=t+DAY,hold={},cost=0,fi=0,fo=0;
+    tx.forEach(function(q){
+      if(!histOK(q.sym))return;
+      var tt=Date.parse(q.date+'T00:00:00Z');if(tt>=end)return;
+      var fl=flowOf(q);
+      hold[q.sym]=(hold[q.sym]||0)+(isIn(q.type)?q.amt:-q.amt);cost+=fl;
+      if(tt>=t){if(fl>0)fi+=fl;else fo-=fl}
+    });
+    var v=0;Object.keys(hold).forEach(function(s){if(hold[s]<=1e-12)return;var p0=priceAt(s,t);if(p0!=null)v+=hold[s]*p0});
+    val.push(v);inv.push(Math.max(0,cost));fin.push(fi);fout.push(fo)});
+  return{days:days,val:val,inv:inv,fin:fin,fout:fout};
+}
 function drawChart(){
   var c=$('c1'),dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*dpr;c.height=h*dpr;var x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
   var syms=Object.keys(S.tx.reduce(function(o,t){o[t.sym]=1;return o},{}));
-  if(!syms.length){x.fillStyle='#8f93a3';x.textAlign='center';x.fillText('Add a transaction to see your value over time',w/2,h/2);return}
+  if(!syms.length){x.fillStyle='#8f93a3';x.textAlign='center';x.fillText('Add a transaction to see your value over time',w/2,h/2);SER=null;drawBreak();return}
   var need=syms.filter(function(s){return HIST[s]===undefined&&!STABLES[s]});
   if(need.length){Promise.all(need.map(loadHist)).then(drawChart);x.fillStyle='#8f93a3';x.textAlign='center';x.fillText('Loading price history…',w/2,h/2);return}
-  var DAY=864e5,now=Math.floor(Date.now()/DAY)*DAY,days=[];for(var d=rangeD;d>=0;d--)days.push(now-d*DAY);
-  var tx=S.tx.slice().sort(function(a,b){return a.date<b.date?-1:1}),val=[],inv=[];
-  days.forEach(function(t){
-    var end=t+DAY,hold={},cost=0;
-    tx.forEach(function(q){var tt=Date.parse(q.date+'T00:00:00Z');if(tt>=end)return;hold[q.sym]=(hold[q.sym]||0)+(q.type==='buy'?q.amt:-q.amt);cost+=q.type==='buy'?q.amt*q.price+(q.fee||0):-q.amt*q.price});
-    var v=0;Object.keys(hold).forEach(function(s){if(hold[s]<=1e-12)return;if(STABLES[s]){v+=hold[s];return}var H=HIST[s];if(!H)return;var px0=null;for(var i=H.length-1;i>=0;i--){if(H[i][0]<=t){px0=H[i][1];break}}if(px0==null&&H.length)px0=H[0][1];if(px0!=null)v+=hold[s]*px0});
-    val.push(v);inv.push(Math.max(0,cost))});
+  SER=buildSeries(spanDays());
+  var days=SER.days,val=SER.val,inv=SER.inv;
   var L=58,R=10,T=10,B=24,lo=Math.min.apply(null,val.concat(inv)),hi=Math.max.apply(null,val.concat(inv));if(hi<=lo){hi=lo+1}var pd=(hi-lo)*.1;lo=Math.max(0,lo-pd);hi+=pd;
   var X=function(i){return L+i/(days.length-1)*(w-L-R)},Y=function(v){return T+(1-(v-lo)/(hi-lo))*(h-T-B)};
   x.font='11px system-ui';x.fillStyle='#8f93a3';x.strokeStyle='#272b36';x.textAlign='right';
@@ -270,28 +319,98 @@ function drawChart(){
   x.textAlign='center';for(var k=0;k<=4;k++){var ii=Math.round((days.length-1)*k/4);x.fillText(new Date(days[ii]).toISOString().slice(5,10),X(ii),h-7)}
   function line(a,col,wd){x.strokeStyle=col;x.lineWidth=wd;x.beginPath();a.forEach(function(v,i){i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v))});x.stroke()}
   line(inv,'#5aa9ff',1.4);line(val,'#d9b44a',2.2);
+  drawBreak();
 }
 document.querySelectorAll('.rg').forEach(function(b){b.onclick=function(){rangeD=+b.getAttribute('data-d');document.querySelectorAll('.rg').forEach(function(x){x.classList.toggle('on',x===b)});drawChart()}});
+document.querySelectorAll('.gp').forEach(function(b){b.onclick=function(){grpD=+b.getAttribute('data-g');document.querySelectorAll('.gp').forEach(function(x){x.classList.toggle('on',x===b)});drawBreak()}});
+
+/* ---------- deposits, withdrawals, profit, loss ----------
+   For each period (a day, a week or a month):
+     market result = value at end - value at start - deposits + withdrawals
+   Above zero it is a PROFIT, below zero it is a LOSS. Money you moved is never counted as either. */
+function groupSize(n){return grpD>0?grpD:(n<=45?1:n<=120?7:30)}
+function buckets(Z,size){
+  var n=Z.days.length-1,out=[],a=0;
+  while(a<n){
+    var b=Math.min(n,a+size),dep=0,wd=0;
+    for(var i=a+1;i<=b;i++){dep+=Z.fin[i];wd+=Z.fout[i]}
+    var m=Z.val[b]-Z.val[a]-dep+wd;if(Math.abs(m)<0.005)m=0;
+    out.push({t0:Z.days[a+1],t1:Z.days[b],v0:Z.val[a],v1:Z.val[b],dep:dep,wd:wd,mkt:m,profit:m>0?m:0,loss:m<0?-m:0});
+    a=b}
+  return out;
+}
+function dlong(t,yr){var o={month:'short',day:'numeric',timeZone:'UTC'};if(yr)o.year='2-digit';return new Date(t).toLocaleDateString('en-US',o)}
+function periodLabel(b,yr){return b.t0===b.t1?dlong(b.t0,yr):dlong(b.t0,yr)+' – '+dlong(b.t1,yr)}
+function kpiHtml(t,v,s,c){return '<div class="kpi"><div class="t">'+t+'</div><div class="v '+(c||'')+'">'+v+'</div><div class="s">'+s+'</div></div>'}
+function drawBreak(){
+  var c=$('c3'),dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*dpr;c.height=h*dpr;var x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
+  BK=null;
+  if(!SER){$('bkKpis').innerHTML='';$('bkRecon').style.display='none';$('bkRead').textContent='';$('bkNote').textContent='';
+    x.fillStyle='#8f93a3';x.textAlign='center';x.fillText('Add a transaction to see what grew, what was lost, and what you moved in or out',w/2,h/2);
+    $('bkTb').innerHTML='<tr><td colspan="8" class="empty">Nothing here yet.</td></tr>';return}
+  var n=SER.days.length-1,size=groupSize(n),B=buckets(SER,size),yr=n>200,unit=size===1?'day':size===7?'week':'month';
+  var dep=0,wd=0,pr=0,ls=0;B.forEach(function(b){dep+=b.dep;wd+=b.wd;pr+=b.profit;ls+=b.loss});
+  var v0=SER.val[0],v1=SER.val[n],net=pr-ls,den=v0+dep;
+  $('bkKpis').innerHTML=
+    kpiHtml('Deposits',usd(dep),'money and coins you put in','dp')+
+    kpiHtml('Withdrawals',usd(wd),'money and coins you took out','og')+
+    kpiHtml('Profit',usd(pr),'what the market added, by '+unit,'up')+
+    kpiHtml('Loss',usd(-ls),'what the market took, by '+unit,'dn')+
+    kpiHtml('Net growth',usd(net),den>0?pc(net/den*100,1)+' on the money in':'profit minus loss',cls(net))+
+    kpiHtml('Change in value',usd(v1-v0),'from '+usd(v0,0)+' to '+usd(v1,0),'');
+  var ok=Math.abs(v0+dep-wd+pr-ls-v1)<0.01;
+  $('bkRecon').style.display='';
+  $('bkRecon').innerHTML='Value at the start <b>'+usd(v0)+'</b> + deposits <b class="dp">'+usd(dep)+'</b> − withdrawals <b class="og">'+usd(wd)+'</b> + profit <b class="up">'+usd(pr)+'</b> − loss <b class="dn">'+usd(ls)+'</b> = value now <b>'+usd(v1)+'</b> '+(ok?'<span class="up">✓ adds up</span>':'');
+  /* bar chart: deposits + profit above the line, withdrawals + loss below it */
+  var L=58,R=10,T=12,Bm=26,pw=w-L-R,ph=h-T-Bm,hi=0,lo=0;
+  B.forEach(function(b){hi=Math.max(hi,b.dep+b.profit);lo=Math.max(lo,b.wd+b.loss)});
+  if(hi+lo<=0)hi=1;var pad=(hi+lo)*.08;hi+=pad;if(lo>0)lo+=pad;
+  var Y=function(v){return T+(1-(v+lo)/(hi+lo))*ph};
+  x.font='11px system-ui';x.fillStyle='#8f93a3';x.strokeStyle='#272b36';x.lineWidth=1;x.textAlign='right';
+  for(var g=0;g<=4;g++){var gv=-lo+(hi+lo)*g/4,gy=Y(gv);x.beginPath();x.moveTo(L,gy);x.lineTo(w-R,gy);x.stroke();x.fillText(gv<0?'-'+cmp(-gv):cmp(gv),L-6,gy+4)}
+  var slot=pw/B.length,bw=Math.max(2,Math.min(46,slot*.7));
+  function bar(i,from,to,col){if(to===from)return;var x0=L+slot*i+(slot-bw)/2,y1=Y(Math.max(from,to)),y2=Y(Math.min(from,to));x.fillStyle=col;x.fillRect(x0,y1,bw,Math.max(1,y2-y1))}
+  B.forEach(function(b,i){bar(i,0,b.dep,CB);bar(i,b.dep,b.dep+b.profit,CP);bar(i,0,-b.wd,CW);bar(i,-b.wd,-b.wd-b.loss,CL)});
+  x.strokeStyle='#6b7183';x.beginPath();x.moveTo(L,Y(0));x.lineTo(w-R,Y(0));x.stroke();
+  x.fillStyle='#8f93a3';x.textAlign='center';
+  for(var k=0;k<=4;k++){var bi=Math.min(B.length-1,Math.round((B.length-1)*k/4));x.fillText(dlong(B[bi].t1,yr),L+slot*bi+slot/2,h-8)}
+  BK={B:B,L:L,slot:slot,yr:yr};
+  $('bkRead').textContent='Move over a bar (or tap it) to see that '+unit+'.';
+  $('bkTb').innerHTML=B.slice().reverse().map(function(b){var d=b.v0+b.dep;return '<tr><td class="l">'+periodLabel(b,yr)+'</td><td>'+usd(b.v0)+'</td><td class="dp">'+(b.dep?usd(b.dep):'—')+'</td><td class="og">'+(b.wd?usd(b.wd):'—')+'</td><td class="up">'+(b.profit?usd(b.profit):'—')+'</td><td class="dn">'+(b.loss?usd(b.loss):'—')+'</td><td>'+usd(b.v1)+'</td><td class="'+cls(b.mkt)+'">'+(d>0?pc(b.mkt/d*100,1):'—')+'</td></tr>'}).join('');
+  var miss=Object.keys(S.tx.reduce(function(o,t){o[t.sym]=1;return o},{})).filter(function(s){return !histOK(s)});
+  $('bkNote').textContent='Each '+unit+' counts as a profit if your holdings gained over it once deposits and withdrawals are set aside, and as a loss if they lost. A buy counts as money in and a sell as money out. Values use each day\'s closing price.'+(miss.length?' No price history found for '+miss.join(', ')+', so '+(miss.length>1?'they are':'it is')+' left out here.':'');
+}
+function showBk(ev){
+  if(!BK)return;var r=$('c3').getBoundingClientRect(),i=Math.floor((ev.clientX-r.left-BK.L)/BK.slot);if(i<0||i>=BK.B.length)return;
+  var b=BK.B[i];$('bkRead').innerHTML='<b>'+periodLabel(b,BK.yr)+'</b> · value '+usd(b.v0,0)+' → '+usd(b.v1,0)+' · <span class="dp">deposits '+usd(b.dep)+'</span> · <span class="og">withdrawals '+usd(b.wd)+'</span> · <span class="up">profit '+usd(b.profit)+'</span> · <span class="dn">loss '+usd(b.loss)+'</span>';
+}
+$('c3').addEventListener('mousemove',showBk);$('c3').addEventListener('click',showBk);
 /* ---------- transactions form ---------- */
 var editing=null;
 $('fd').value=new Date().toISOString().slice(0,10);
 function msg(t,err){$('fmsg').textContent=t;$('fmsg').style.color=err?'#ff5c5c':''}
+var HINTS={buy:'Buy: you spent new money on this coin. It counts as a deposit (money in).',
+ sell:'Sell: you sold this coin and took the money out. It counts as a withdrawal (money out).',
+ deposit:'Deposit: you moved coins into this portfolio from somewhere else (a wallet, an exchange). Enter the coin price on that day. It counts as a deposit, never as a profit.',
+ withdraw:'Withdraw: you moved coins out of this portfolio. Enter the coin price on that day. It counts as a withdrawal, never as a loss or a sale.'};
+function hint(){var t=$('ft').value;$('thint').textContent=HINTS[t]||'';$('plab').textContent=(t==='deposit'||t==='withdraw')?'Price per coin on that day ($)':'Price per coin ($)'}
+$('ft').onchange=hint;hint();
 $('fcur').onclick=function(){var s=$('fs').value.trim().toUpperCase(),q=P[s]||(BIN[s]&&{p:BIN[s].p});if(q)$('fp').value=q.p;else msg('No live price for '+(s||'that coin')+' yet. Type the price yourself.',true)};
 $('fadd').onclick=function(){
   var s=$('fs').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''),a=parseFloat($('fa').value),p=parseFloat($('fp').value),d=$('fd').value,f=parseFloat($('ffee').value)||0;
   if(!s)return msg('Type a coin symbol, like BTC.',true);if(!(a>0))return msg('Enter an amount above zero.',true);if(!(p>=0))return msg('Enter the price per coin.',true);if(!d)return msg('Pick a date.',true);
-  if($('ft').value==='sell'){var have=positions().filter(function(q){return q.sym===s})[0];var cur=have?have.amt:0;if(editing){var old=S.tx.filter(function(q){return q.id===editing})[0];if(old&&old.sym===s&&old.type==='sell')cur+=old.amt;if(old&&old.sym===s&&old.type==='buy')cur-=old.amt}if(a>cur+1e-9)return msg('You only hold '+amt(Math.max(0,cur))+' '+s+' to sell.',true)}
+  if(!isIn($('ft').value)){var have=positions().filter(function(q){return q.sym===s})[0];var cur=have?have.amt:0;if(editing){var old=S.tx.filter(function(q){return q.id===editing})[0];if(old&&old.sym===s&&!isIn(old.type))cur+=old.amt;if(old&&old.sym===s&&isIn(old.type))cur-=old.amt}if(a>cur+1e-9)return msg('You only hold '+amt(Math.max(0,cur))+' '+s+' to '+($('ft').value==='sell'?'sell':'withdraw')+'.',true)}
   var t={id:editing||uid(),sym:s,type:$('ft').value,amt:a,price:p,date:d,fee:f,note:$('fn').value.trim()};
   if(editing){S.tx=S.tx.map(function(q){return q.id===editing?t:q})}else S.tx.push(t);
   save();clearForm();msg('Saved '+t.type+' of '+amt(a)+' '+s+'.');HIST[s]=undefined;refresh();
 };
-function clearForm(){editing=null;['fs','fa','fp','fn'].forEach(function(i){$(i).value=''});$('ffee').value='0';$('ft').value='buy';$('fd').value=new Date().toISOString().slice(0,10);$('fh').textContent='Add a transaction';$('fadd').textContent='Add';$('fcancel').style.display='none'}
+function clearForm(){editing=null;['fs','fa','fp','fn'].forEach(function(i){$(i).value=''});$('ffee').value='0';$('ft').value='buy';hint();$('fd').value=new Date().toISOString().slice(0,10);$('fh').textContent='Add a transaction';$('fadd').textContent='Add';$('fcancel').style.display='none'}
 $('fcancel').onclick=function(){clearForm();msg('')};
 document.addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;
-  if(b.dataset.edit){var t=S.tx.filter(function(q){return q.id===b.dataset.edit})[0];if(!t)return;editing=t.id;$('fs').value=t.sym;$('ft').value=t.type;$('fa').value=t.amt;$('fp').value=t.price;$('fd').value=t.date;$('ffee').value=t.fee||0;$('fn').value=t.note||'';$('fh').textContent='Edit transaction';$('fadd').textContent='Save changes';$('fcancel').style.display='';$('fs').scrollIntoView({behavior:'smooth',block:'center'})}
+  if(b.dataset.edit){var t=S.tx.filter(function(q){return q.id===b.dataset.edit})[0];if(!t)return;editing=t.id;$('fs').value=t.sym;$('ft').value=t.type;hint();$('fa').value=t.amt;$('fp').value=t.price;$('fd').value=t.date;$('ffee').value=t.fee||0;$('fn').value=t.note||'';$('fh').textContent='Edit transaction';$('fadd').textContent='Save changes';$('fcancel').style.display='';$('fs').scrollIntoView({behavior:'smooth',block:'center'})}
   if(b.dataset.del){if(confirm('Delete this transaction?')){S.tx=S.tx.filter(function(q){return q.id!==b.dataset.del});save();render()}}
-  if(b.dataset.add){$('fs').value=b.dataset.add;$('ft').value='buy';$('fa').focus();$('fs').scrollIntoView({behavior:'smooth',block:'center'})}
+  if(b.dataset.add){$('fs').value=b.dataset.add;$('ft').value='buy';hint();$('fa').focus();$('fs').scrollIntoView({behavior:'smooth',block:'center'})}
   if(b.dataset.adel){S.alerts=S.alerts.filter(function(q){return q.id!==b.dataset.adel});save();renderAlerts()}
   if(b.dataset.atog){S.alerts.forEach(function(q){if(q.id===b.dataset.atog){q.on=!q.on;if(q.on)q.fired=false}});save();renderAlerts()}
 });
@@ -300,7 +419,7 @@ $('exp').onclick=function(){var rows=['symbol,type,amount,price,date,fee,note'].
 $('imp').onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){
   var lines=rd.result.replace(/\r/g,'').split('\n').filter(function(l){return l.trim()}),n=0;
   lines.forEach(function(l,i){var p=l.split(',');if(i===0&&/symbol/i.test(p[0]))return;var s=(p[0]||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,''),ty=(p[1]||'').trim().toLowerCase(),a=parseFloat(p[2]),pr=parseFloat(p[3]),d=(p[4]||'').trim(),fe=parseFloat(p[5])||0;
-    if(s&&(ty==='buy'||ty==='sell')&&a>0&&pr>=0&&/^\d{4}-\d{2}-\d{2}$/.test(d)){S.tx.push({id:uid(),sym:s,type:ty,amt:a,price:pr,date:d,fee:fe,note:(p[6]||'').replace(/"/g,'').trim()});n++}});
+    if(s&&(ty==='buy'||ty==='sell'||ty==='deposit'||ty==='withdraw')&&a>0&&pr>=0&&/^\d{4}-\d{2}-\d{2}$/.test(d)){S.tx.push({id:uid(),sym:s,type:ty,amt:a,price:pr,date:d,fee:fe,note:(p[6]||'').replace(/"/g,'').trim()});n++}});
   save();msg('Imported '+n+' transactions.');refresh()};rd.readAsText(f)};
 /* ---------- alerts ---------- */
 var KN={pabove:'price above',pbelow:'price below',cabove:'24h change above',cbelow:'24h change below',gabove:'position profit above',gbelow:'position profit below',vabove:'portfolio value above',vbelow:'portfolio value below'};

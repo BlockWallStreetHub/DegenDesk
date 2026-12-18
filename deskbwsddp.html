@@ -495,6 +495,19 @@ nav .hint{font-size:12.5px !important}
     <div id="liqOut" style="margin-top:10px"></div>
   </section>
 
+  <section class="panel" id="hxPanel">
+    <h2>Account history: deposits, withdrawals, profit and loss</h2>
+    <p class="note">Read straight from the blockchain for each Aave wallet or Instadapp account above, nothing typed in by hand. It separates the four things that move an account's value: money you put in (deposits), money you took out (withdrawals), what the market added (profit) and what it took away (loss).</p>
+    <div class="row">
+      <label>Account<select id="hxAcc"></select></label>
+      <label>Look back<select id="hxDays"><option value="30">30 days</option><option value="90" selected>90 days</option><option value="180">180 days</option><option value="365">1 year</option></select></label>
+      <label>Count each<select id="hxGran"><option value="0">Auto</option><option value="1">Day</option><option value="7">Week</option><option value="30">Month</option></select></label>
+      <button id="hxGo">Read from chain</button><button class="ghost" id="hxCsv">Export CSV</button><span class="note" id="hxMsg"></span>
+    </div>
+    <p class="note" style="margin:6px 0 0">Public nodes hand out history in small pieces, so a year on Optimism can take a few minutes. It is saved in this browser, and the next read only fetches what is new.</p>
+    <div id="hxOut" style="margin-top:10px"></div>
+  </section>
+
     </div></section>
 
     <section class="view" id="v-pegs"><div class="pad">
@@ -2285,6 +2298,184 @@ function wireLiq(){
   renderLiq();
 }
 
+// ---------- account history: deposits, withdrawals, profit and loss (read from the chain) ----------
+const HX_ABI=["event Supply(address indexed reserve,address user,address indexed onBehalfOf,uint256 amount,uint16 indexed referralCode)","event Withdraw(address indexed reserve,address indexed user,address indexed to,uint256 amount)","event Borrow(address indexed reserve,address user,address indexed onBehalfOf,uint256 amount,uint8 interestRateMode,uint256 borrowRate,uint16 indexed referralCode)","event Repay(address indexed reserve,address indexed user,address indexed repayer,uint256 amount,bool useATokens)"];
+const hxSleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function hxMap(items,n,fn){ const out=new Array(items.length); let i=0; await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{ while(i<items.length){ const k=i++; out[k]=await fn(items[k],k); } })); return out; }
+function hxLimit(e){
+  let t=String((e&&e.message)||'')+' '+String((e&&e.shortMessage)||''); try{ t+=' '+JSON.stringify((e&&(e.info||e.error))||''); }catch(x){}
+  const m=t.match(/(\d[\d,]*)\s*(?:block\s*)?range/i)||t.match(/(?:limited to|limit(?:ed)? of|max(?:imum)?(?: block)? range(?: of)?|up to)[^\d]{0,25}(\d[\d,]*)/i);
+  if(!m) return 0; const v=parseInt(m[1].replace(/,/g,''),10); return v>=100?v:0;
+}
+async function hxTry(provs,f){ let last; for(let r=0;r<3;r++){ for(const p of provs){ try{ return await p.getLogs(f); }catch(e){ last=e; if(hxLimit(e)) throw e; } } await hxSleep(500*(r+1)); } throw last; }
+/* Reads logs in chunks the node accepts, several at a time. */
+async function hxScan(provs,poolA,topics,from,to,onProg){
+  const out=[]; let step=Math.min(to-from+1,500000);
+  for(;;){
+    try{ out.push(...await hxTry(provs,{address:poolA,topics,fromBlock:from,toBlock:Math.min(to,from+step-1)})); break; }
+    catch(e){ const lim=hxLimit(e); step=(lim&&lim<step)?lim:Math.floor(step/4); if(step<500) throw e; }
+  }
+  const total=to-from+1, q=[]; for(let a=from+step;a<=to;a+=step) q.push([a,Math.min(to,a+step-1)]);
+  let idx=0,done=step,failed=null; if(onProg) onProg(Math.min(1,done/total));
+  await Promise.all([1,2,3,4,5].map(async()=>{ while(!failed&&idx<q.length){ const [a,b]=q[idx++]; try{ out.push(...await hxTry(provs,{address:poolA,topics,fromBlock:a,toBlock:b})); }catch(e){ failed=e; return; } done+=b-a+1; if(onProg) onProg(Math.min(1,done/total)); } }));
+  if(failed) throw failed; return out;
+}
+/* Everything on-chain for one wallet: its Supply, Withdraw, Borrow and Repay events, and its
+   collateral minus debt on a series of dates, all straight from the Aave Pool contract. */
+async function hxRead(acc,net,D,gran,cache,say){
+  const bpd=BPD[acc.net]||43200, provs=net.rpcs.map(u=>new ethers.JsonRpcProvider(u,net.chain,{staticNetwork:true}));
+  say('Finding a node that keeps history...');
+  let ctx=null,lastErr;
+  for(const p of provs){ try{
+    const latest=await p.getBlockNumber(), poolA=await new ethers.Contract(net.ap,ABI_AP,p).getPool(), old=Math.max(1,latest-Math.round(D*bpd));
+    await new ethers.Contract(poolA,ABI_POOL,p).getUserAccountData(acc.addr,{blockTag:old});
+    ctx={p,latest,poolA,old}; break; }catch(e){ lastErr=e; } }
+  if(!ctx) throw new Error('No public node would read this account that far back ('+((lastErr&&(lastErr.shortMessage||lastErr.message))||'no answer')+'). Try a shorter look-back.');
+  const order=[ctx.p].concat(provs.filter(x=>x!==ctx.p));
+  /* 1) money in and out */
+  let ev=[],scanFrom=ctx.old,evFrom=ctx.old;
+  if(cache&&cache.ev&&cache.evFrom<=ctx.old&&cache.evTo<=ctx.latest){ ev=cache.ev.filter(e=>e.block>=ctx.old); scanFrom=cache.evTo+1; evFrom=cache.evFrom; }
+  if(scanFrom<=ctx.latest){
+    const iface=new ethers.Interface(HX_ABI), sigs=['Supply','Withdraw','Borrow','Repay'].map(n=>iface.getEvent(n).topicHash);
+    say('Reading deposits and withdrawals from the chain...');
+    const logs=await hxScan(order,ctx.poolA,[sigs,null,ethers.zeroPadValue(acc.addr,32)],scanFrom,ctx.latest,f=>say('Reading deposits and withdrawals from the chain '+Math.round(f*100)+'%'));
+    if(logs.length){
+      say('Pricing '+logs.length+' transaction'+(logs.length>1?'s':'')+'...');
+      const orcA=await new ethers.Contract(net.ap,ABI_AP,ctx.p).getPriceOracle(), orc=new ethers.Contract(orcA,ABI_OR1,ctx.p), meta={}, blk={};
+      const metaOf=async a=>{ if(meta[a]) return meta[a]; const t=new ethers.Contract(a,ABI_E20,ctx.p); const [sym,dec]=await Promise.all([t.symbol().catch(()=>'?'),t.decimals().catch(()=>18)]); return meta[a]={sym,dec:Number(dec)}; };
+      const fresh=await hxMap(logs,4,async lg=>{
+        const pl=iface.parseLog({topics:lg.topics,data:lg.data}); if(!pl) return null;
+        const a=pl.args.reserve, m=await metaOf(a), amt=Number(ethers.formatUnits(pl.args.amount,m.dec)); let px,approx=false;
+        try{ px=Number(await orc.getAssetPrice(a,{blockTag:lg.blockNumber}))/1e8; if(!(px>0)) throw 0; }catch(e){ try{ px=Number(await orc.getAssetPrice(a))/1e8; approx=true; }catch(e2){ px=0; approx=true; } }
+        if(blk[lg.blockNumber]==null){ try{ blk[lg.blockNumber]=(await ctx.p.getBlock(lg.blockNumber)).timestamp*1000; }catch(e){ blk[lg.blockNumber]=Date.now(); } }
+        return {id:lg.transactionHash+':'+(lg.index!=null?lg.index:lg.logIndex),block:lg.blockNumber,ts:blk[lg.blockNumber],type:pl.name.toLowerCase(),sym:m.sym,amt,usd:amt*px,tx:lg.transactionHash,approx};
+      });
+      const have=new Set(ev.map(e=>e.id)); fresh.filter(Boolean).forEach(e=>{ if(!have.has(e.id)) ev.push(e); });
+    }
+    ev.sort((a,b)=>a.block-b.block);
+  }
+  /* 2) the account's value (collateral minus debt) on each date */
+  const n=Math.ceil(D/gran), targets=[ctx.old];
+  for(let k=1;k<n;k++) targets.push(Math.max(ctx.old+1,ctx.latest-Math.round((D-k*gran)*bpd)));
+  targets.push(ctx.latest);
+  const uniq=targets.filter((b,i)=>i===0||b>targets[i-1]); let got=0;
+  say('Reading the account value on each date...');
+  const samples=await hxMap(uniq,5,async b=>{
+    let last; for(const p of order){ try{
+      const [u,bk]=await Promise.all([new ethers.Contract(ctx.poolA,ABI_POOL,p).getUserAccountData(acc.addr,{blockTag:b}),p.getBlock(b)]);
+      say('Reading the account value on each date '+(++got)+' of '+uniq.length+'...');
+      return {b,ts:bk.timestamp*1000,eq:(Number(u.totalCollateralBase)-Number(u.totalDebtBase))/1e8,coll:Number(u.totalCollateralBase)/1e8,debt:Number(u.totalDebtBase)/1e8}; }catch(e){ last=e; } }
+    throw last; });
+  return {ev,evFrom,evTo:ctx.latest,samples,days:D,gran,at:Date.now()};
+}
+/* For each period: market result = value at end - value at start - money in + money out.
+   Above zero it is a PROFIT, below zero a LOSS. Money you moved is never counted as either. */
+function hxBuckets(S,ev){
+  const out=[];
+  for(let i=1;i<S.length;i++){
+    const a=S[i-1],b=S[i]; let sup=0,rep=0,wit=0,bor=0;
+    ev.forEach(e=>{ if(e.block>a.b&&e.block<=b.b){ if(e.type==='supply')sup+=e.usd; else if(e.type==='repay')rep+=e.usd; else if(e.type==='withdraw')wit+=e.usd; else bor+=e.usd; } });
+    const dep=sup+rep, wd=wit+bor; let m=b.eq-a.eq-dep+wd; if(Math.abs(m)<0.005) m=0;
+    out.push({t0:a.ts,t1:b.ts,v0:a.eq,v1:b.eq,dep,wd,sup,rep,wit,bor,mkt:m,profit:m>0?m:0,loss:m<0?-m:0});
+  }
+  return out;
+}
+
+// ---------- account history screen ----------
+const HXK='dd_hx_v1'; let HX={}; try{ HX=JSON.parse(localStorage.getItem(HXK)||'{}')||{}; }catch(e){}
+function hxPersist(){ try{ localStorage.setItem(HXK,JSON.stringify(HX)); }catch(e){} }
+const HXC={dep:'#5aa9ff',pro:'#5FD39A',wd:'#ff8a4c',los:'#FF6B7D'};
+let hxBusy=false, hxBK=null, hxDrawn=false;
+const hxUsd=(n,d)=>{ n=Number(n)||0; const s=n<0?'-':''; return s+'$'+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d}); };
+const hxK=n=>{ const a=Math.abs(n), s=n<0?'-':''; return s+'$'+(a>=1e6?(a/1e6).toFixed(1)+'M':a>=1e4?(a/1e3).toFixed(0)+'K':a>=1e3?(a/1e3).toFixed(1)+'K':a.toFixed(0)); };
+const hxDay=(ts,yr)=>new Date(ts).toLocaleDateString(undefined,yr?{month:'short',day:'numeric',year:'2-digit'}:{month:'short',day:'numeric'});
+const hxPeriod=(b,gran,yr)=>gran===1?hxDay(b.t1,yr):hxDay(b.t0,yr)+' – '+hxDay(b.t1,yr);
+const hxKpi=(t,v,s,c)=>'<div class="kpi"><small>'+t+'</small><div class="v" style="'+(c?'color:'+c:'')+'">'+v+'</div><small>'+s+'</small></div>';
+const HX_WHAT={supply:['Supplied','Deposit',HXC.dep],repay:['Repaid debt','Deposit',HXC.dep],withdraw:['Withdrew','Withdrawal',HXC.wd],borrow:['Borrowed','Withdrawal',HXC.wd]};
+function hxFillAccts(){
+  const sel=$('hxAcc'); if(!sel) return; const cur=sel.value;
+  sel.innerHTML=state.accounts.length?state.accounts.map(a=>'<option value="'+esc(accId(a))+'">'+esc((a.label||liqShort(a.addr))+' · '+netName(a))+'</option>').join(''):'<option value="">No accounts yet</option>';
+  if(cur&&state.accounts.some(a=>accId(a)===cur)) sel.value=cur;
+}
+async function runHx(){
+  if(hxBusy) return; hxFillAccts();
+  const id=$('hxAcc').value, acc=state.accounts.find(a=>accId(a)===id), msg=$('hxMsg');
+  if(!acc){ msg.textContent='Add an account in the list above first.'; return; }
+  const D=+$('hxDays').value, gran=+$('hxGran').value||(D<=45?1:D<=120?7:30);
+  hxBusy=true; $('hxGo').disabled=true;
+  try{
+    const r=await hxRead(acc,NETS[acc.net]||NETS.avax,D,gran,HX[id],t=>{ msg.textContent=t; });
+    HX[id]=r; if(HX[id].ev.length>1500) HX[id].ev=HX[id].ev.slice(-1500); hxPersist();
+    msg.textContent='Read from the chain '+new Date().toLocaleTimeString()+'.';
+  }catch(e){ msg.textContent='Stopped: '+((e&&(e.shortMessage||e.message))||e); }
+  hxBusy=false; $('hxGo').disabled=false; renderHx();
+}
+function hxDraw(B,gran,yr){
+  const c=$('hxCv'); if(!c) return; const dpr=window.devicePixelRatio||1, w=c.clientWidth, h=c.clientHeight; if(w<50) return; hxDrawn=true;
+  c.width=w*dpr; c.height=h*dpr; const x=c.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,w,h);
+  const L=58,R=10,T=12,Bm=26,pw=w-L-R,ph=h-T-Bm; let hi=0,lo=0;
+  B.forEach(b=>{ hi=Math.max(hi,b.dep+b.profit); lo=Math.max(lo,b.wd+b.loss); });
+  if(hi+lo<=0) hi=1; const pad=(hi+lo)*.08; hi+=pad; if(lo>0) lo+=pad;
+  const Y=v=>T+(1-(v+lo)/(hi+lo))*ph;
+  x.font='11px system-ui'; x.fillStyle='#8E9BC0'; x.strokeStyle='#1F2D52'; x.lineWidth=1; x.textAlign='right';
+  for(let g=0;g<=4;g++){ const gv=-lo+(hi+lo)*g/4, gy=Y(gv); x.beginPath(); x.moveTo(L,gy); x.lineTo(w-R,gy); x.stroke(); x.fillText(hxK(gv),L-6,gy+4); }
+  const slot=pw/B.length, bw=Math.max(2,Math.min(46,slot*.7));
+  const bar=(i,from,to,col)=>{ if(to===from) return; const x0=L+slot*i+(slot-bw)/2, y1=Y(Math.max(from,to)), y2=Y(Math.min(from,to)); x.fillStyle=col; x.fillRect(x0,y1,bw,Math.max(1,y2-y1)); };
+  B.forEach((b,i)=>{ bar(i,0,b.dep,HXC.dep); bar(i,b.dep,b.dep+b.profit,HXC.pro); bar(i,0,-b.wd,HXC.wd); bar(i,-b.wd,-b.wd-b.loss,HXC.los); });
+  x.strokeStyle='#5d6a92'; x.beginPath(); x.moveTo(L,Y(0)); x.lineTo(w-R,Y(0)); x.stroke();
+  x.fillStyle='#8E9BC0'; x.textAlign='center';
+  for(let k=0;k<=4;k++){ const bi=Math.min(B.length-1,Math.round((B.length-1)*k/4)); x.fillText(hxDay(B[bi].t1,yr),L+slot*bi+slot/2,h-8); }
+  hxBK={B,L,slot,gran,yr};
+}
+function hxShow(ev){
+  if(!hxBK) return; const c=$('hxCv'); if(!c) return; const r=c.getBoundingClientRect(), i=Math.floor((ev.clientX-r.left-hxBK.L)/hxBK.slot); if(i<0||i>=hxBK.B.length) return;
+  const b=hxBK.B[i];
+  $('hxRead').innerHTML='<b>'+esc(hxPeriod(b,hxBK.gran,hxBK.yr))+'</b> · value '+hxUsd(b.v0,0)+' → '+hxUsd(b.v1,0)+' · <span style="color:'+HXC.dep+'">deposits '+hxUsd(b.dep)+'</span> · <span style="color:'+HXC.wd+'">withdrawals '+hxUsd(b.wd)+'</span> · <span style="color:'+HXC.pro+'">profit '+hxUsd(b.profit)+'</span> · <span style="color:'+HXC.los+'">loss '+hxUsd(b.loss)+'</span>';
+}
+function renderHx(){
+  const out=$('hxOut'); if(!out) return; const id=$('hxAcc').value, c=HX[id]; hxBK=null;
+  if(!c||!c.samples||c.samples.length<2){ out.innerHTML='<p class="note">Pick an account and press <b>Read from chain</b>. The page reads the wallet\'s own deposits, withdrawals and value from the blockchain, so nothing is typed in by hand.</p>'; return; }
+  const S=c.samples, B=hxBuckets(S,c.ev), gran=c.gran, yr=c.days>200, unit=gran===1?'day':gran===7?'week':'month';
+  let dep=0,wd=0,pr=0,ls=0,sup=0,rep=0,wit=0,bor=0; B.forEach(b=>{ dep+=b.dep; wd+=b.wd; pr+=b.profit; ls+=b.loss; sup+=b.sup; rep+=b.rep; wit+=b.wit; bor+=b.bor; });
+  const v0=S[0].eq, v1=S[S.length-1].eq, net=pr-ls, den=v0+dep, ok=Math.abs(v0+dep-wd+pr-ls-v1)<0.01;
+  const evs=c.ev.filter(e=>e.block>S[0].b).slice().reverse(), approx=evs.some(e=>e.approx);
+  out.innerHTML=
+   '<div class="kpis">'+
+    hxKpi('Deposits',hxUsd(dep),'supplied '+hxUsd(sup,0)+' + debt repaid '+hxUsd(rep,0),HXC.dep)+
+    hxKpi('Withdrawals',hxUsd(wd),'withdrawn '+hxUsd(wit,0)+' + borrowed '+hxUsd(bor,0),HXC.wd)+
+    hxKpi('Profit',hxUsd(pr),'what the market added, by '+unit,HXC.pro)+
+    hxKpi('Loss',hxUsd(-ls),'what the market took, by '+unit,HXC.los)+
+    hxKpi('Net growth',hxUsd(net),den>0?(net>=0?'+':'')+(net/den*100).toFixed(1)+'% on the money in':'profit minus loss',net>=0?HXC.pro:HXC.los)+
+    hxKpi('Change in value',hxUsd(v1-v0),'from '+hxUsd(v0,0)+' to '+hxUsd(v1,0),'')+
+   '</div>'+
+   '<canvas id="hxCv" style="width:100%;height:280px;display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px"></canvas>'+
+   '<div class="note" style="margin-top:8px"><span style="color:'+HXC.dep+'">&#9632;</span> Deposits (supplied or repaid) &nbsp; <span style="color:'+HXC.pro+'">&#9632;</span> Profit (the market grew the account) &nbsp; <span style="color:'+HXC.wd+'">&#9632;</span> Withdrawals (withdrawn or borrowed) &nbsp; <span style="color:'+HXC.los+'">&#9632;</span> Loss (the market shrank the account)</div>'+
+   '<div class="note" id="hxRead" style="min-height:20px;margin-top:6px">Move over a bar (or tap it) to see that '+unit+'.</div>'+
+   '<div style="margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:13px;line-height:1.6">Value at the start <b>'+hxUsd(v0)+'</b> + deposits <b style="color:'+HXC.dep+'">'+hxUsd(dep)+'</b> − withdrawals <b style="color:'+HXC.wd+'">'+hxUsd(wd)+'</b> + profit <b style="color:'+HXC.pro+'">'+hxUsd(pr)+'</b> − loss <b style="color:'+HXC.los+'">'+hxUsd(ls)+'</b> = value now <b>'+hxUsd(v1)+'</b> '+(ok?'<span style="color:'+HXC.pro+'">&#10003; adds up</span>':'')+'</div>'+
+   '<div style="overflow:auto;max-height:380px;margin-top:12px"><table><thead><tr><th>Period</th><th>Value at start</th><th>Deposits</th><th>Withdrawals</th><th>Profit</th><th>Loss</th><th>Value at end</th><th>Growth</th></tr></thead><tbody>'+
+   B.slice().reverse().map(b=>{ const d=b.v0+b.dep; return '<tr><td>'+esc(hxPeriod(b,gran,yr))+'</td><td>'+hxUsd(b.v0)+'</td><td style="color:'+HXC.dep+'">'+(b.dep?hxUsd(b.dep):'—')+'</td><td style="color:'+HXC.wd+'">'+(b.wd?hxUsd(b.wd):'—')+'</td><td style="color:'+HXC.pro+'">'+(b.profit?hxUsd(b.profit):'—')+'</td><td style="color:'+HXC.los+'">'+(b.loss?hxUsd(b.loss):'—')+'</td><td>'+hxUsd(b.v1)+'</td><td style="color:'+(b.mkt>=0?HXC.pro:HXC.los)+'">'+(d>0?(b.mkt>=0?'+':'')+(b.mkt/d*100).toFixed(1)+'%':'—')+'</td></tr>'; }).join('')+
+   '</tbody></table></div>'+
+   '<h3 style="margin:16px 0 6px;font-size:14px">Every deposit and withdrawal found on-chain</h3>'+
+   (evs.length?'<div style="overflow:auto;max-height:340px"><table><thead><tr><th>When</th><th>What happened</th><th>Asset</th><th>Amount</th><th>Value then</th><th>Counts as</th><th>Details</th></tr></thead><tbody>'+
+     evs.map(e=>{ const w=HX_WHAT[e.type]||[e.type,'',''], acc=state.accounts.find(a=>accId(a)===id), ex=(acc&&EXPL[acc.net])||''; return '<tr><td>'+esc(new Date(e.ts).toLocaleString())+'</td><td>'+w[0]+'</td><td>'+esc(e.sym)+'</td><td>'+qty(e.amt)+'</td><td>'+(e.approx?'~':'')+hxUsd(e.usd)+'</td><td style="color:'+w[2]+'">'+w[1]+'</td><td>'+(ex?'<a href="'+esc(ex+'/tx/'+e.tx)+'" target="_blank" rel="noopener">Transaction</a>':'')+'</td></tr>'; }).join('')+'</tbody></table></div>'
+     :'<p class="note">No supplies, withdrawals, borrows or repayments by this wallet in this period. Every change in value below is profit or loss.</p>')+
+   '<p class="note" style="margin-top:10px">Value is the account\'s collateral minus its debt, read from the Aave Pool contract at each date. Supplying or repaying counts as money in. Withdrawing or borrowing counts as money out, because the funds leave the account. Each '+unit+' counts as profit if the account gained over it once money moved is set aside, and as a loss if it lost. Prices come from Aave\'s own oracle at the time of each transaction'+(approx?' ("~" means that block\'s price could not be read, so today\'s price was used)':'')+'. Moving aTokens straight to or from another wallet is not an Aave event, so it would show as profit or loss. Read '+new Date(c.at).toLocaleString()+'.</p>';
+  hxDraw(B,gran,yr);
+  const cv=$('hxCv'); if(cv){ cv.addEventListener('mousemove',hxShow); cv.addEventListener('click',hxShow); }
+}
+function hxCsv(){
+  const id=$('hxAcc').value, c=HX[id]; if(!c||!c.ev) return; const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const rows=[['Date','What happened','Asset','Amount','Value then USD','Counts as','Transaction'].map(q).join(',')].concat(c.ev.map(e=>{ const w=HX_WHAT[e.type]||[e.type,'']; return [new Date(e.ts).toISOString(),w[0],e.sym,e.amt,e.usd.toFixed(2),w[1],e.tx].map(q).join(','); }));
+  const bl=new Blob([rows.join('\n')],{type:'text/csv'}), a=document.createElement('a'); a.href=URL.createObjectURL(bl); a.download='account-history.csv'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },400);
+}
+function wireHx(){
+  if(!$('hxGo')) return; hxFillAccts();
+  $('hxAcc').onfocus=hxFillAccts; $('hxAcc').onchange=renderHx; $('hxGo').onclick=runHx; $('hxCsv').onclick=hxCsv;
+  $('hxGran').onchange=()=>{ if(HX[$('hxAcc').value]) runHx(); };
+  try{ new IntersectionObserver(es=>{ if(!hxDrawn&&es.some(e=>e.isIntersecting)) renderHx(); }).observe($('hxPanel')); }catch(e){}
+  renderHx();
+}
+
 function startTimer(){ clearInterval(timer); timer=setInterval(refresh,Math.max(20,state.refresh)*1000); }
 
 // ---------- wiring ----------
@@ -2410,7 +2601,7 @@ window.DD=window.DD||{};DD.pushAlert=pushAlert;DD.liqLog=()=>state.liqLog;DD.sta
   };
 })();
 
-loadFields();renderList();wireLiq();
+loadFields();renderList();wireLiq();wireHx();
 if(state.accounts.length){startTimer();refresh();}
 else lendRun();
 }
