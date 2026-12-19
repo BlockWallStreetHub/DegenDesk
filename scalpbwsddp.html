@@ -137,7 +137,7 @@ a.clk{font-size:11px;font-weight:700;color:var(--ta,#35f0ff);text-decoration:non
 <div id="app" class="hidden">
 <header>
   <h1>Scalp <b>Scanner</b> <span class="tag">PAID MEMBERS</span></h1>
-  <p class="sub">Looks for possible scalp setups on the <b>1-hour, 4-hour and daily</b> charts. Each reading uses volume, volatility (ATR), RSI, MACD and the 5 and 21 EMA, and scores long and short from 0 to 100. Only <b>closed candles</b> are used, so a setup never changes while you are looking at it. It also scans <b>Robinhood stock and ETF tokens</b>, which trade on-chain around the clock.</p>
+  <p class="sub">Looks for possible scalp setups on the <b>1-hour, 4-hour, daily and weekly</b> charts. Each reading uses volume, volatility (ATR), RSI, MACD and the 5 and 21 EMA, and scores long and short from 0 to 100. Only <b>closed candles</b> are used, so a setup never changes while you are looking at it. It also scans <b>Robinhood stock and ETF tokens</b>, which trade on-chain around the clock.</p>
 </header>
 
 <main>
@@ -148,7 +148,7 @@ a.clk{font-size:11px;font-weight:700;color:var(--ta,#35f0ff);text-decoration:non
         <select id="topN"><option value="25">25 tokens</option><option value="50">50 tokens</option><option value="100" selected>100 tokens</option></select>
       </label>
       <label class="f">Timeframe
-        <select id="fTf"><option value="all">All three</option><option value="1h">1 hour</option><option value="4h">4 hour</option><option value="1d">Daily</option></select>
+        <select id="fTf"><option value="all">All four</option><option value="1h">1 hour</option><option value="4h">4 hour</option><option value="1d">Daily</option><option value="1w">Weekly</option></select>
       </label>
       <label class="f">Direction
         <select id="fSide"><option value="all">Long and short</option><option value="1">Long only</option><option value="-1">Short only</option></select>
@@ -185,9 +185,9 @@ a.clk{font-size:11px;font-weight:700;color:var(--ta,#35f0ff);text-decoration:non
 
   <section class="card" aria-labelledby="h-wl">
     <h2 id="h-wl">My watchlist</h2>
-    <p class="mut" style="margin:0">Tokens you watch are always scanned, even if they are outside the top list. Star any token in the results below, or add one above by ticker or contract address. Every watched token shows all three timeframes here, whatever its score.</p>
+    <p class="mut" style="margin:0">Tokens you watch are always scanned, even if they are outside the top list. Star any token in the results below, or add one above by ticker or contract address. Every watched token shows all four timeframes here, whatever its score.</p>
     <div class="tw" style="margin-top:12px"><table id="wtbl" style="min-width:560px">
-      <thead><tr><th class="l">Token</th><th>1h</th><th>4h</th><th>Daily</th><th>Price</th><th><span class="sr">Remove</span></th></tr></thead>
+      <thead><tr><th class="l">Token</th><th>1h</th><th>4h</th><th>Daily</th><th>Weekly</th><th>Price</th><th><span class="sr">Remove</span></th></tr></thead>
       <tbody id="wrows"></tbody>
     </table></div>
   </section>
@@ -202,7 +202,7 @@ a.clk{font-size:11px;font-weight:700;color:var(--ta,#35f0ff);text-decoration:non
       </tr></thead>
       <tbody id="rows"><tr><td colspan="13" class="empty">Press Scan now to look for setups.</td></tr></tbody>
     </table></div>
-    <div class="note">Click any row for the reasons, all three timeframes and how this same rule did on recent history. Prices are in USD.</div>
+    <div class="note">Click any row for the reasons, all four timeframes and how this same rule did on recent history. Prices are in USD.</div>
     <div class="warn"><b>Education, not advice.</b> A score is a checklist of indicator readings, not a prediction. Scalps are fast, fees and slippage are not included here, and many setups fail. Use size you can afford to lose, and test with small amounts first.</div>
   </section>
 
@@ -241,11 +241,11 @@ a.clk{font-size:11px;font-weight:700;color:var(--ta,#35f0ff);text-decoration:non
         <li><b>Volume, 20:</b> the latest closed candle against its 20-candle average, halved if the candle went the other way.</li>
         <li><b>Volatility, 10:</b> ATR as a share of price. Too quiet to scalp scores zero and is labeled Quiet; extreme swings score low.</li>
         <li><b>Levels:</b> entry is the close. The stop sits just past the last 5 candles' swing, kept between 0.8 and 2.5 ATR. Targets are 1.5 and 2.5 times the risk.</li>
-        <li><b>Same indicators, every timeframe:</b> the 5 and 21 EMA are measured in candles of that chart (5 and 21 hours on 1h, 5 and 21 four-hour candles on 4h, 5 and 21 days on daily).</li>
+        <li><b>Same indicators, every timeframe:</b> the 5 and 21 EMA are measured in candles of that chart (5 and 21 hours on 1h, 5 and 21 four-hour candles on 4h, 5 and 21 days on daily, 5 and 21 weeks on weekly).</li>
         <li><b>History check:</b> the scanner replays the same rule across the candles it loaded and counts how often price reached Target 1 before the stop. A candle that touches both counts as a loss. A short history is a small sample, so treat it as a sanity check, not a promise.</li>
       </ul>
     </details>
-    <div class="note">Prices come from Binance public data, with CryptoCompare as a backup. Contract-address tokens come from GeckoTerminal. Top-100 list from CoinGecko, with stablecoins and wrapped copies left out. <b>Stocks and ETFs:</b> the Robinhood stock tokens that trade on Robinhood Chain, priced from their busiest pool in US dollars through GeckoTerminal (the list matches CoinGecko's Robinhood issuer page). These tokens trade 24 hours a day, so there are candles on nights and weekends too, but they trade thinly: a token with no recent trades is skipped, and spreads and slippage can be large. The 4-hour reading joins the hourly candles by clock time. The daily candle appears the morning after it closes. GeckoTerminal allows about 30 requests a minute, so stock tokens are read one at a time at a steady pace. Prices can be delayed. These are synthetic tokens issued by Robinhood Europe, not shares, and are not open to US persons.</div>
+    <div class="note">Prices come from Binance public data, with CryptoCompare as a backup. Contract-address tokens come from GeckoTerminal. Top-100 list from CoinGecko, with stablecoins and wrapped copies left out. <b>Stocks and ETFs:</b> the Robinhood stock tokens that trade on Robinhood Chain, priced from their busiest pool in US dollars through GeckoTerminal (the list matches CoinGecko's Robinhood issuer page). These tokens trade 24 hours a day, so there are candles on nights and weekends too, but they trade thinly: a token with no recent trades is skipped, and spreads and slippage can be large. The 4-hour reading joins the hourly candles by clock time. The daily candle appears the morning after it closes. <b>Weekly candles</b> run Monday to Sunday (UTC) and are built from daily candles. A weekly reading needs about 75 weeks of history, so newer tokens may show no weekly data. GeckoTerminal allows about 30 requests a minute, so stock tokens are read one at a time at a steady pace. Prices can be delayed. These are synthetic tokens issued by Robinhood Europe, not shares, and are not open to US persons.</div>
   </section>
 </main>
 </div>
@@ -310,8 +310,8 @@ function atr(h,l,c,n){
 }
 
 var WARM=70;                                  /* candles needed before any reading is trusted */
-var MIN_ATR={'1h':0.35,'4h':0.8,'1d':1.8};    /* % of price below which a market is too quiet to scalp */
-var HORIZON={'1h':24,'4h':18,'1d':10};        /* candles a backtest trade is allowed to run */
+var MIN_ATR={'1h':0.35,'4h':0.8,'1d':1.8,'1w':4.5};    /* % of price below which a market is too quiet to scalp */
+var HORIZON={'1h':24,'4h':18,'1d':10,'1w':8};        /* candles a backtest trade is allowed to run */
 
 function indicators(cs){
   var c=cs.map(function(x){return x.c}),h=cs.map(function(x){return x.h}),l=cs.map(function(x){return x.l}),v=cs.map(function(x){return x.v||0});
@@ -447,8 +447,8 @@ var OWNER=G.tier==='owner';
 if(OWNER)$('mailBox').classList.remove('hidden');
 
 var C=window.ScalpCore;
-var TFS=['1h','4h','1d'],TFMS={'1h':3600e3,'4h':14400e3,'1d':86400e3},LIMIT={'1h':400,'4h':300,'1d':300};
-var BINT={'1h':'1h','4h':'4h','1d':'1d'};
+var TFS=['1h','4h','1d','1w'],TFMS={'1h':3600e3,'4h':14400e3,'1d':86400e3,'1w':7*86400e3},LIMIT={'1h':400,'4h':300,'1d':300,'1w':300};
+var BINT={'1h':'1h','4h':'4h','1d':'1d','1w':'1w'};
 var WEB3_KEY='cbde23f6-f617-4b16-953f-7b0aab0e9f58';
 var STABLE={USDT:1,USDC:1,DAI:1,TUSD:1,FDUSD:1,USDE:1,USDS:1,PYUSD:1,USDD:1,GUSD:1,USDP:1,FRAX:1,LUSD:1,BUIDL:1,USD0:1,USDG:1,RLUSD:1,USDTB:1,SUSDE:1,SUSDS:1,USDY:1,USYC:1,EURC:1,EURS:1,XAUT:1,PAXG:1,USD1:1};
 var WRAPPED={WBTC:1,WETH:1,STETH:1,WSTETH:1,WEETH:1,CBBTC:1,CBETH:1,RETH:1,WBETH:1,WBNB:1,BTCB:1,LBTC:1,SOLVBTC:1,METH:1,EZETH:1,RSETH:1,JITOSOL:1,MSOL:1,BNSOL:1,WTRX:1,WAVAX:1,USDT0:1};
@@ -474,11 +474,14 @@ function binance(sym,tf){
   });
 }
 function cryptocompare(sym,tf){
-  var u=tf==='1d'?'histoday?fsym='+sym+'&tsym=USD&limit='+LIMIT[tf]:'histohour?fsym='+sym+'&tsym=USD&limit='+(tf==='4h'?LIMIT[tf]*4:LIMIT[tf])+(tf==='4h'?'&aggregate=4':'');
+  var day=tf==='1d'||tf==='1w';
+  var u=day?'histoday?fsym='+sym+'&tsym=USD&limit='+(tf==='1w'?2000:LIMIT[tf]):'histohour?fsym='+sym+'&tsym=USD&limit='+(tf==='4h'?LIMIT[tf]*4:LIMIT[tf])+(tf==='4h'?'&aggregate=4':'');
   return getJ('https://min-api.cryptocompare.com/data/v2/'+u).then(function(j){
     var a=((j.Data&&j.Data.Data)||[]).filter(function(q){return q.close>0});
+    a=a.map(function(q){return{t:q.time*1000,o:q.open,h:q.high,l:q.low,c:q.close,v:q.volumefrom||0}});
+    if(tf==='1w')a=bucketWeeks(a);      /* weekly candles are joined from daily ones, Monday to Sunday UTC */
     if(a.length<C.WARM+5)throw new Error('thin');
-    return dropOpen(a.map(function(q){return{t:q.time*1000,o:q.open,h:q.high,l:q.low,c:q.close,v:q.volumefrom||0}}),tf);
+    return dropOpen(a,tf);
   });
 }
 var GT='https://api.geckoterminal.com/api/v2',poolCache={};
@@ -496,12 +499,21 @@ function gtPool(q,net){
     poolCache[key]=list[0];return list[0];
   });
 }
+var dayRun={};
+function geckoFetch(pool,spec,lim){
+  return gtGet(GT+'/networks/'+pool.net+'/pools/'+pool.addr+'/ohlcv/'+spec[0]+'?aggregate='+spec[1]+'&limit='+lim+'&currency=usd&token='+pool.side).then(function(j){
+    var l=(((j.data||{}).attributes||{}).ohlcv_list)||[];
+    return l.map(function(r){return{t:r[0]*1000,o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]}}).sort(function(x,y){return x.t-y.t});
+  });
+}
 function gecko(q,net,tf){
   return gtPool(q,net).then(function(pool){
-    var spec={'1h':['hour',1],'4h':['hour',4],'1d':['day',1]}[tf];
-    return gtGet(GT+'/networks/'+pool.net+'/pools/'+pool.addr+'/ohlcv/'+spec[0]+'?aggregate='+spec[1]+'&limit='+LIMIT[tf]+'&currency=usd&token='+pool.side).then(function(j){
-      var l=(((j.data||{}).attributes||{}).ohlcv_list)||[];
-      var a=l.map(function(r){return{t:r[0]*1000,o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]}}).sort(function(x,y){return x.t-y.t});
+    var day=tf==='1d'||tf==='1w',pr;
+    if(day){var key=pool.net+'|'+pool.addr+'|'+pool.side;pr=dayRun[key]||(dayRun[key]=geckoFetch(pool,['day',1],1000))}   /* daily and weekly share one daily download */
+    else pr=geckoFetch(pool,{'1h':['hour',1],'4h':['hour',4]}[tf],LIMIT[tf]);
+    return pr.then(function(a){
+      if(tf==='1w')a=bucketWeeks(a);
+      if(tf==='1d')a=a.slice(-LIMIT[tf]);
       if(a.length<C.WARM+5)throw new Error('only '+a.length+' candles of history');
       return dropOpen(a,tf);
     });
@@ -560,7 +572,7 @@ function stkPool(sym){
   stkPools[sym]=p;p.then(function(){delete stkPools[sym]},function(){delete stkPools[sym]});return p;
 }
 function rhFetch(pl,kind){
-  var lim=kind==='hour'?1000:300;
+  var lim=1000;
   return gtGet(GT+'/networks/'+RH_NET+'/pools/'+pl.a+'/ohlcv/'+kind+'?aggregate=1&limit='+lim+'&currency=usd&token='+pl.k).then(function(j){
     var l=(((j.data||{}).attributes||{}).ohlcv_list)||[];
     return l.map(function(r){return{t:r[0]*1000,o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]}})
@@ -574,14 +586,22 @@ function bucket(cs,ms){            /* join hourly bars into bars of ms length by
     else{if(x.h>cur.h)cur.h=x.h;if(x.l<cur.l)cur.l=x.l;cur.c=x.c;cur.v+=x.v}});
   return out;
 }
-var rhRun={},MAXAGE={'1h':6*3600e3,'4h':24*3600e3,'1d':3*864e5};
+function bucketWeeks(cs){          /* join daily bars into Monday to Sunday (UTC) weeks, the same weeks Binance uses */
+  var W=7*864e5,O=4*864e5,out=[],cur=null;
+  cs.forEach(function(x){var b=Math.floor((x.t-O)/W)*W+O;
+    if(!cur||cur.t!==b){cur={t:b,o:x.o,h:x.h,l:x.l,c:x.c,v:x.v};out.push(cur)}
+    else{if(x.h>cur.h)cur.h=x.h;if(x.l<cur.l)cur.l=x.l;cur.c=x.c;cur.v+=x.v}});
+  if(out.length&&cs.length&&cs[0].t!==out[0].t)out.shift();   /* the first week is only part of a week, so leave it out */
+  return out;
+}
+var rhRun={},MAXAGE={'1h':6*3600e3,'4h':24*3600e3,'1d':3*864e5,'1w':21*864e5};
 function stockCandles(tok,tf){
   var s=stkSym(tok.sym);tok.src='dex';
   return stkPool(s).then(function(pl){
-    var key=s+(tf==='1d'?'|d':'|h'),pr=rhRun[key];            /* the 1h and 4h readings share one hourly download */
-    if(!pr){pr=rhRun[key]=rhFetch(pl,tf==='1d'?'day':'hour')}
+    var dly=tf==='1d'||tf==='1w',key=s+(dly?'|d':'|h'),pr=rhRun[key];            /* the 1h and 4h readings share one hourly download, daily and weekly share one daily download */
+    if(!pr){pr=rhRun[key]=rhFetch(pl,dly?'day':'hour')}
     return pr.then(function(cs){
-      var out=dropOpen(tf==='4h'?bucket(cs,TFMS['4h']):cs,tf);
+      var out=dropOpen(tf==='4h'?bucket(cs,TFMS['4h']):tf==='1w'?bucketWeeks(cs):cs,tf);
       if(out.length<WARMN)throw new Error('only '+out.length+' candles of history');
       if(Date.now()-out[out.length-1].t>MAXAGE[tf])throw new Error('no recent trades');   /* thin tokens go quiet; do not call an old candle a live setup */
       return out.slice(-LIMIT[tf]);
@@ -634,7 +654,7 @@ function scan(){
     })})});
     var failed=0,total=tA.length+tB.length,doneN=0;
     function tick(){doneN++;$('prog').style.width=(doneN/total*100)+'%';say('Reading charts: '+doneN+' of '+total+(tB.length?' (stock tokens load at a steady pace, about a minute or two)':''))}
-    rhRun={};
+    rhRun={};dayRun={};
     return Promise.all([pool(tA,6,tick),pool(tB,3,tick)]).then(function(){
       buildRows(toks);
       toks.forEach(function(t){if(!Object.keys(t.data).length)failed++});
@@ -703,7 +723,7 @@ function openRow(r){
   h+='<div class="kv"><div><small>Entry</small><b class="mono">'+fmt(L.entry)+'</b></div><div><small>Stop</small><b class="mono">'+fmt(L.stop)+'</b></div><div><small>Target 1 (1.5R)</small><b class="mono">'+fmt(L.t1)+'</b></div><div><small>Target 2 (2.5R)</small><b class="mono">'+fmt(L.t2)+'</b></div><div><small>Risk to stop</small><b>'+L.riskPct.toFixed(2)+'%</b></div></div>';
   h+='<b>Why it scores this way</b><ul>'+e.reasons.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';
   var P=e.parts;h+='<div class="note">Trend '+P.trend+'/30 &middot; MACD '+P.mom+'/25 &middot; RSI '+P.rsi+'/15 &middot; Volume '+P.vol+'/20 &middot; Volatility '+P.volat+'/10</div>';
-  h+='<b style="display:block;margin-top:14px">All three timeframes</b><div class="tfgrid">'+TFS.map(function(tf){
+  h+='<b style="display:block;margin-top:14px">All four timeframes</b><div class="tfgrid">'+TFS.map(function(tf){
     var x=r.ev[tf];if(!x)return '<div><b>'+tf+'</b><br><span class="mut">No data</span></div>';
     return '<div><b>'+tf+'</b> <span class="sd '+(x.side>0?'L':'S')+'">'+(x.side>0?'LONG':'SHORT')+'</span> '+x.score+(x.quiet?' (quiet)':'')+'<br>RSI '+x.read.rsi.toFixed(0)+' &middot; Vol '+x.read.relVol.toFixed(1)+'x &middot; ATR '+x.read.atrPct.toFixed(2)+'%<br>5 EMA '+(x.read.ema5>x.read.ema21?'above':'below')+' 21 EMA</div>';
   }).join('')+'</div>';
@@ -721,17 +741,18 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeM()});
 /* ---------- alerts ---------- */
 function toks(){return($('alertTok').value||'').toUpperCase().split(/[\s,;]+/).filter(Boolean)}
 function alerts(){
-  var seenNew=S.seen===null,seen=new Set(S.seen||[]),fresh=[],want=toks(),min=+S.alertMin;
+  var seenNew=S.seen===null,wkNew=!S.wk,seen=new Set(S.seen||[]),fresh=[],want=toks(),min=+S.alertMin;
   ROWS.forEach(function(r){
     if(r.e.quiet||r.e.score<min)return;
     var key=r.tok.key+'|'+r.tf+'|'+r.e.side+'|'+r.e.t;
     if(seen.has(key))return;
     seen.add(key);
+    if(wkNew&&r.tf==='1w')return;      /* the first scan with Weekly only records the weekly setups already there, so you are not flooded */
     if(S.alertWatch&&!watched(r.tok.key))return;
     if(want.length&&want.indexOf(String(r.tok.sym||r.tok.label).toUpperCase())<0&&want.indexOf(String(r.tok.label).toUpperCase())<0)return;
     fresh.push(r);
   });
-  S.seen=Array.from(seen).slice(-800);
+  S.seen=Array.from(seen).slice(-800);S.wk=1;
   if(seenNew){save();return}      /* first ever scan only records what is already there, so you are not flooded */
   fresh.sort(function(a,b){return b.e.score-a.e.score});
   if(fresh.length){
@@ -770,7 +791,7 @@ function toggleWatch(key){
 function rowFor(key,tf){for(var i=0;i<ROWS.length;i++)if(ROWS[i].tok.key===key&&ROWS[i].tf===tf)return ROWS[i];return null}
 function renderWatch(){
   var b=$('wrows');
-  if(!S.added.length){b.innerHTML='<tr><td colspan="6" class="empty">Nothing on your watchlist yet. Add a ticker above or click a star in the results.</td></tr>';return}
+  if(!S.added.length){b.innerHTML='<tr><td colspan="7" class="empty">Nothing on your watchlist yet. Add a ticker above or click a star in the results.</td></tr>';return}
   b.innerHTML=S.added.map(function(a){
     var t=TOK[a.key],cells=TFS.map(function(tf){
       var r=rowFor(a.key,tf);
