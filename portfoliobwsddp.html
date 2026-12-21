@@ -103,7 +103,7 @@ details summary{cursor:pointer;color:var(--gold2)}
 <section class="card">
   <h2 id="fh">Add a transaction</h2>
   <div class="form">
-    <label class="f">Coin symbol<input type="text" id="fs" list="symlist" placeholder="BTC" autocomplete="off"></label>
+    <label class="f">Coin (search any coin)<input type="text" id="fs" list="symlist" placeholder="BTC or EVAA" autocomplete="off"></label>
     <label class="f">Type<select id="ft"><option value="buy">Buy</option><option value="sell">Sell</option><option value="deposit">Deposit</option><option value="withdraw">Withdraw</option></select></label>
     <label class="f">Amount<input type="number" id="fa" step="any" min="0" placeholder="0.5"></label>
     <label class="f"><span id="plab">Price per coin ($)</span><input type="number" id="fp" step="any" min="0" placeholder="65000"></label>
@@ -177,8 +177,8 @@ details summary{cursor:pointer;color:var(--gold2)}
 var $=function(id){return document.getElementById(id)};
 var KEY='avaxLiqWatch.v1',PKEY='bws_pf_v1',STABLES={USDT:1,USDC:1,DAI:1,FDUSD:1,TUSD:1,USDE:1,USD:1,BUSD:1,PYUSD:1};
 /* ---------- storage ---------- */
-var S={tx:[],alerts:[],hist:[]};
-try{var r=JSON.parse(localStorage.getItem(PKEY)||'null');if(r){S.tx=r.tx||[];S.alerts=r.alerts||[];S.hist=r.hist||[]}}catch(e){}
+var S={tx:[],alerts:[],hist:[],cg:{}};
+try{var r=JSON.parse(localStorage.getItem(PKEY)||'null');if(r){S.tx=r.tx||[];S.alerts=r.alerts||[];S.hist=r.hist||[];S.cg=r.cg||{}}}catch(e){}
 function save(){try{localStorage.setItem(PKEY,JSON.stringify(S))}catch(e){}}
 function chanGet(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){return{}}}
 function chanSet(o){var c=chanGet();Object.keys(o).forEach(function(k){c[k]=o[k]});try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}}
@@ -193,6 +193,59 @@ function pc(n,d){if(n==null||isNaN(n))return '—';return (n>=0?'+':'')+n.toFixe
 function cls(n){return n>=0?'up':'dn'}
 function toast(t){var d=document.createElement('div');d.className='tst';d.textContent=t;$('toast').appendChild(d);setTimeout(function(){d.remove()},9000)}
 function status(t,err){$('status').textContent=t;$('status').className=err?'err':''}
+/* ---------- CoinGecko: every listed coin ---------- */
+var CGB='https://api.coingecko.com/api/v3',CG={list:[],bySym:{},byLabel:{},top:{},rank:{},ranked:[]};
+function cleanSym(x){return String(x||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'')}
+function buildCG(rows,rank){
+  CG={list:[],bySym:{},byLabel:{},top:{},rank:rank||{},ranked:[]};
+  rows.forEach(function(r){
+    var s=cleanSym(r[1]);if(!s)return;
+    var e={id:r[0],s:s,n:r[2]||'',sl:String(r[1]||'').toLowerCase(),nl:String(r[2]||'').toLowerCase()};
+    e.label=s+' \u00b7 '+e.n;if(CG.byLabel[e.label])e.label+=' ('+e.id+')';
+    CG.byLabel[e.label]=e;CG.list.push(e);(CG.bySym[s]=CG.bySym[s]||[]).push(e);
+    var k=CG.rank[e.id];if(k&&(!CG.top[s]||k<CG.rank[CG.top[s]]))CG.top[s]=e.id});
+  CG.ranked=CG.list.filter(function(e){return CG.rank[e.id]}).sort(function(a,b){return CG.rank[a.id]-CG.rank[b.id]});
+}
+function loadCG(){
+  var c=null;try{c=JSON.parse(localStorage.getItem('bws_cg_v1')||'null')}catch(e){}
+  if(c&&c.l&&c.l.length)buildCG(c.l,c.r||{});
+  if(c&&c.l&&c.l.length&&Date.now()-c.t<3*864e5)return Promise.resolve();
+  var rank={};
+  return getJ(CGB+'/coins/list').then(function(l){
+    if(!Array.isArray(l)||!l.length)throw new Error('bad');
+    var rows=l.map(function(x){return[x.id,x.symbol,x.name]});
+    function page(n){return getJ(CGB+'/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page='+n).then(function(m){m.forEach(function(x,i){rank[x.id]=(n-1)*250+i+1})}).catch(function(){})}
+    return page(1).then(function(){return page(2)}).then(function(){
+      buildCG(rows,Object.keys(rank).length?rank:(c&&c.r)||{});
+      try{localStorage.setItem('bws_cg_v1',JSON.stringify({t:Date.now(),l:rows,r:CG.rank}))}catch(e){}})})
+}
+function bestOf(c){var b=c[0];c.forEach(function(e){if((CG.rank[e.id]||1e9)<(CG.rank[b.id]||1e9))b=e});return b}
+/* Turns whatever was typed or picked into a symbol, and remembers which CoinGecko coin it is. */
+function resolveSym(raw){
+  raw=String(raw||'').trim();var e=CG.byLabel[raw],s,id=null;
+  if(e){s=e.s;id=e.id}
+  else{s=cleanSym(raw.split(' \u00b7 ')[0]);if(!s||STABLES[s]||BIN[s]||S.cg[s])return s;
+    var c=CG.bySym[s]||[];if(c.length){var b=bestOf(c);id=b.id;if(c.length>1&&!CG.rank[b.id])toast(c.length+' coins use the symbol '+s+'. Using '+b.n+'. To pick a different one, choose it from the list.')}}
+  if(id&&!STABLES[s]){if(BIN[s]&&CG.top[s]===id)delete S.cg[s];else S.cg[s]=id;save()}
+  return s}
+function suggest(inp){
+  var dl=$('symlist'),L=CG.list;if(!L.length)return;
+  var q=inp.value.trim().toLowerCase().split(' \u00b7 ')[0],out;
+  if(!q)out=CG.ranked.slice(0,100);
+  else{var a=[],b=[],c=[],i,e;
+    for(i=0;i<L.length;i++){e=L[i];
+      if(e.sl===q||e.s.toLowerCase()===q)a.push(e);
+      else if(e.sl.indexOf(q)===0||e.nl.indexOf(q)===0)b.push(e);
+      else if(e.sl.indexOf(q)>-1||e.nl.indexOf(q)>-1)c.push(e)}
+    var rk=function(x,y){return (CG.rank[x.id]||1e9)-(CG.rank[y.id]||1e9)};
+    out=a.sort(rk).concat(b.sort(rk),c.sort(rk)).slice(0,80)}
+  dl.innerHTML=out.map(function(e){return '<option value="'+esc(e.label)+'">'}).join('')}
+['fs','as'].forEach(function(i){$(i).addEventListener('input',function(){suggest(this)});$(i).addEventListener('focus',function(){suggest(this)})});
+function fetchCG(syms){
+  var ids={};syms.forEach(function(s){if(S.cg[s])ids[S.cg[s]]=s});
+  var list=Object.keys(ids);if(!list.length)return Promise.resolve();
+  return getJ(CGB+'/simple/price?ids='+encodeURIComponent(list.join(','))+'&vs_currencies=usd&include_24hr_change=true').then(function(j){
+    list.forEach(function(id){var q=j[id];if(q&&q.usd>0)P[ids[id]]={p:q.usd,ch:q.usd_24h_change||0,src:'cg'}})})}
 /* ---------- prices ---------- */
 var P={},BIN={},PSRC='';
 function getJ(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
@@ -208,12 +261,18 @@ function fetchCC(syms){
     var raw=j.RAW||{};syms.forEach(function(s){var q=raw[s]&&raw[s].USD;if(q&&q.PRICE>0)P[s]={p:q.PRICE,ch:q.CHANGEPCT24HOUR||0,src:'cc'}})})}
 function refresh(){
   status('Updating prices…');
+  var cgNeed=[];
   return fetchBinance().then(function(){PSRC='Binance'},function(){PSRC=''}).then(function(){
     var need=needSyms(),miss=[];
-    need.forEach(function(s){if(STABLES[s]){P[s]={p:1,ch:0,src:'fix'}}else if(BIN[s]){P[s]={p:BIN[s].p,ch:BIN[s].ch,src:'bin'}}else miss.push(s)});
-    return fetchCC(miss.filter(function(s){return !P[s]||true})).catch(function(){})}).then(function(){
+    need.forEach(function(s){if(STABLES[s]){P[s]={p:1,ch:0,src:'fix'}}else if(S.cg[s]){cgNeed.push(s)}else if(BIN[s]){P[s]={p:BIN[s].p,ch:BIN[s].ch,src:'bin'}}else miss.push(s)});
+    return fetchCG(cgNeed).catch(function(){}).then(function(){
+      return fetchCC(miss.concat(cgNeed.filter(function(s){return !P[s]}))).catch(function(){})})}).then(function(){
+    var left=needSyms().filter(function(s){return !P[s]&&!STABLES[s]});
+    left.forEach(function(s){if(!S.cg[s]&&CG.bySym[s])S.cg[s]=bestOf(CG.bySym[s]).id});
+    if(left.length)save();
+    return fetchCG(left).catch(function(){})}).then(function(){
     var bad=needSyms().filter(function(s){return !P[s]});
-    var dl=$('symlist');if(!dl.children.length&&Object.keys(BIN).length){dl.innerHTML=Object.keys(BIN).sort().map(function(s){return '<option value="'+s+'">'}).join('')}
+    var dl=$('symlist');if(!CG.list.length&&!dl.children.length&&Object.keys(BIN).length){dl.innerHTML=Object.keys(BIN).sort().map(function(s){return '<option value="'+s+'">'}).join('')}
     status((Object.keys(P).length?'Prices updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'No prices yet')+(bad.length?' · no price for '+bad.join(', '):''),!Object.keys(P).length&&needSyms().length>0);
     render();checkAlerts();
   });
@@ -275,8 +334,11 @@ var HIST={},rangeD=30,grpD=0,DAY=864e5,SER=null,BK=null;
 var CB='#5aa9ff',CP='#2ecc71',CW='#ff8a4c',CL='#ff5c5c';
 function loadHist(sym){
   if(HIST[sym]!==undefined)return Promise.resolve();HIST[sym]=null;
-  return getJ('https://data-api.binance.vision/api/v3/klines?symbol='+sym+'USDT&interval=1d&limit=400').then(function(a){HIST[sym]=a.map(function(k){return[k[0],+k[4]]})})
-   .catch(function(){return getJ('https://min-api.cryptocompare.com/data/v2/histoday?fsym='+sym+'&tsym=USD&limit=400').then(function(j){HIST[sym]=((j.Data&&j.Data.Data)||[]).map(function(q){return[q.time*1000,q.close]})})}).catch(function(){HIST[sym]=null});
+  function viaBin(){return getJ('https://data-api.binance.vision/api/v3/klines?symbol='+sym+'USDT&interval=1d&limit=400').then(function(a){HIST[sym]=a.map(function(k){return[k[0],+k[4]]})})}
+  function viaCC(){return getJ('https://min-api.cryptocompare.com/data/v2/histoday?fsym='+sym+'&tsym=USD&limit=400').then(function(j){var d=((j.Data&&j.Data.Data)||[]).map(function(q){return[q.time*1000,q.close]}).filter(function(q){return q[1]>0});if(!d.length)throw new Error('none');HIST[sym]=d})}
+  function viaCG(){var id=S.cg[sym];if(!id)return Promise.reject(new Error('no id'));return getJ(CGB+'/coins/'+encodeURIComponent(id)+'/market_chart?vs_currency=usd&days=365').then(function(j){var d=(j.prices||[]).filter(function(q){return q[1]>0});if(!d.length)throw new Error('none');HIST[sym]=d})}
+  var chain=S.cg[sym]?viaCG().catch(viaBin).catch(viaCC):viaBin().catch(viaCC).catch(viaCG);
+  return chain.catch(function(){HIST[sym]=null});
 }
 function histOK(s){return !!STABLES[s]||!!(HIST[s]&&HIST[s].length)}
 function priceAt(s,t){if(STABLES[s])return 1;var H=HIST[s];if(!H||!H.length)return null;for(var i=H.length-1;i>=0;i--){if(H[i][0]<=t)return H[i][1]}return H[0][1]}
@@ -395,9 +457,11 @@ var HINTS={buy:'Buy: you spent new money on this coin. It counts as a deposit (m
  withdraw:'Withdraw: you moved coins out of this portfolio. Enter the coin price on that day. It counts as a withdrawal, never as a loss or a sale.'};
 function hint(){var t=$('ft').value;$('thint').textContent=HINTS[t]||'';$('plab').textContent=(t==='deposit'||t==='withdraw')?'Price per coin on that day ($)':'Price per coin ($)'}
 $('ft').onchange=hint;hint();
-$('fcur').onclick=function(){var s=$('fs').value.trim().toUpperCase(),q=P[s]||(BIN[s]&&{p:BIN[s].p});if(q)$('fp').value=q.p;else msg('No live price for '+(s||'that coin')+' yet. Type the price yourself.',true)};
+$('fcur').onclick=function(){var s=resolveSym($('fs').value),q=P[s]||(BIN[s]&&{p:BIN[s].p}),no=function(){msg('No live price for '+(s||'that coin')+' yet. Type the price yourself.',true)};
+  if(q){$('fp').value=q.p;return}
+  if(S.cg[s])fetchCG([s]).then(function(){if(P[s])$('fp').value=P[s].p;else no()}).catch(no);else no()};
 $('fadd').onclick=function(){
-  var s=$('fs').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''),a=parseFloat($('fa').value),p=parseFloat($('fp').value),d=$('fd').value,f=parseFloat($('ffee').value)||0;
+  var s=resolveSym($('fs').value),a=parseFloat($('fa').value),p=parseFloat($('fp').value),d=$('fd').value,f=parseFloat($('ffee').value)||0;
   if(!s)return msg('Type a coin symbol, like BTC.',true);if(!(a>0))return msg('Enter an amount above zero.',true);if(!(p>=0))return msg('Enter the price per coin.',true);if(!d)return msg('Pick a date.',true);
   if(!isIn($('ft').value)){var have=positions().filter(function(q){return q.sym===s})[0];var cur=have?have.amt:0;if(editing){var old=S.tx.filter(function(q){return q.id===editing})[0];if(old&&old.sym===s&&!isIn(old.type))cur+=old.amt;if(old&&old.sym===s&&isIn(old.type))cur-=old.amt}if(a>cur+1e-9)return msg('You only hold '+amt(Math.max(0,cur))+' '+s+' to '+($('ft').value==='sell'?'sell':'withdraw')+'.',true)}
   var t={id:editing||uid(),sym:s,type:$('ft').value,amt:a,price:p,date:d,fee:f,note:$('fn').value.trim()};
@@ -418,14 +482,14 @@ $('exp').onclick=function(){var rows=['symbol,type,amount,price,date,fee,note'].
   var bl=new Blob([rows.join('\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='bws-portfolio.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},400)};
 $('imp').onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){
   var lines=rd.result.replace(/\r/g,'').split('\n').filter(function(l){return l.trim()}),n=0;
-  lines.forEach(function(l,i){var p=l.split(',');if(i===0&&/symbol/i.test(p[0]))return;var s=(p[0]||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,''),ty=(p[1]||'').trim().toLowerCase(),a=parseFloat(p[2]),pr=parseFloat(p[3]),d=(p[4]||'').trim(),fe=parseFloat(p[5])||0;
+  lines.forEach(function(l,i){var p=l.split(',');if(i===0&&/symbol/i.test(p[0]))return;var s=resolveSym(p[0]),ty=(p[1]||'').trim().toLowerCase(),a=parseFloat(p[2]),pr=parseFloat(p[3]),d=(p[4]||'').trim(),fe=parseFloat(p[5])||0;
     if(s&&(ty==='buy'||ty==='sell'||ty==='deposit'||ty==='withdraw')&&a>0&&pr>=0&&/^\d{4}-\d{2}-\d{2}$/.test(d)){S.tx.push({id:uid(),sym:s,type:ty,amt:a,price:pr,date:d,fee:fe,note:(p[6]||'').replace(/"/g,'').trim()});n++}});
   save();msg('Imported '+n+' transactions.');refresh()};rd.readAsText(f)};
 /* ---------- alerts ---------- */
 var KN={pabove:'price above',pbelow:'price below',cabove:'24h change above',cbelow:'24h change below',gabove:'position profit above',gbelow:'position profit below',vabove:'portfolio value above',vbelow:'portfolio value below'};
 $('ak').onchange=function(){var k=$('ak').value;if(k[0]==='v'&&!$('as').value)$('as').value='PORTFOLIO'};
 $('aadd').onclick=function(){
-  var k=$('ak').value,s=$('as').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,''),v=parseFloat($('av').value),m=$('amsg');m.style.color='';
+  var k=$('ak').value,s=resolveSym($('as').value),v=parseFloat($('av').value),m=$('amsg');m.style.color='';
   if(k[0]==='v')s='PORTFOLIO';else if(!s){m.textContent='Type a coin symbol.';m.style.color='#ff5c5c';return}
   if(isNaN(v)){m.textContent='Enter the number for the alert.';m.style.color='#ff5c5c';return}
   S.alerts.push({id:uid(),sym:s,kind:k,val:v,rep:+$('ar').value,on:true,last:0,fired:false});save();m.textContent='Alert added.';$('av').value='';refresh();
@@ -476,7 +540,7 @@ function sendAll(msg){
 $('ctest').onclick=function(){chanSet(readChan());$('cmsg').textContent='Sending…';try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
   sendAll('BWS Portfolio: this is a test alert. If you can read this, your channel works.').then(function(res){$('cmsg').textContent=res.length?res.map(function(r){return r.name+': '+(r.ok?'delivered':'FAILED, check the key or name')}).join(' | '):'No channel is set up yet, so only the sound and desktop popup fired.'})};
 /* ---------- boot ---------- */
-loadChan();render();refresh();
+loadChan();render();loadCG().catch(function(){}).then(refresh);
 setInterval(refresh,60000);
 window.addEventListener('resize',function(){render()});
 window.__pf={S:S,P:P,totals:totals,positions:positions,checkAlerts:checkAlerts};
