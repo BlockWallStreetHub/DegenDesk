@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Morning Brew | Tuesday, December 22, 2026 | Block Wall Street</title>
+<meta name="description" content="Bitcoin slips toward $45K. Plus how bitcoin is entering the home, the Dollar A Day method, free books, a free coding game and our 2027 affiliate program.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://blockwallstreet.biz/morning-brew-dec22-BWSSite.html">
+<meta property="og:title" content="The Morning Brew: Bitcoin Comes Home">
+<meta property="og:description" content="Bitcoin slips toward $45K. Plus how bitcoin is entering the home, the Dollar A Day method, free books, a free coding game and our 2027 affiliate program.">
+<meta property="og:image" content="https://blockwallstreet.biz/morning-brew-share-BWSSite.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a1630'/%3E%3Crect x='3' y='3' width='58' height='58' rx='11' fill='none' stroke='%23f2b53a' stroke-width='3'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='38' fill='%23f2b53a'%3EB%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Bebas+Neue&family=DM+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0a1630;--navy2:#101f42;--navy3:#16294f;--gold:#f2b53a;--cream:#f4efe4;--mute:#9fb0d0;--red:#ff6b6b;--green:#5fd39a;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--navy);color:var(--cream);font-family:'Barlow',Arial,sans-serif;line-height:1.65;font-size:17px}
+a{color:var(--gold)}
+.wrap{max-width:760px;margin:0 auto;padding:28px 20px 60px;position:relative;z-index:1}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:url('morning-brew-logo.png') center center / cover no-repeat;opacity:.45}
+.wrap{background:rgba(10,22,48,.55);border-radius:14px}
+.kicker{font-family:'DM Mono',monospace;letter-spacing:.28em;font-size:12px;color:var(--gold);text-transform:uppercase;text-align:center}
+h1.title{font-family:Georgia,'Times New Roman',serif;font-weight:700;font-size:clamp(30px,6vw,44px);text-align:center;margin:10px 0 8px;line-height:1.15}
+.date{text-align:center;color:var(--mute);font-family:'DM Mono',monospace;font-size:13px;margin-bottom:26px}
+/* gate */
+#gate{max-width:420px;margin:70px auto 0;text-align:center}
+#gate p{color:var(--cream);margin:10px 0 18px;font-size:16px}
+#gate input{width:100%;padding:13px 14px;border-radius:8px;border:0;margin-bottom:10px;font-size:16px;font-family:inherit}
+#gate button{width:100%;padding:13px 14px;border-radius:8px;border:0;background:var(--gold);color:#16120a;font-weight:700;font-size:16px;font-family:inherit;cursor:pointer}
+#gate .err{color:var(--red);font-size:14px;min-height:20px;margin-bottom:8px}
+#gate .small{font-size:13px;color:var(--mute);margin-top:34px}
+/* content */
+#content{display:none}
+.intro{font-size:18px;margin-bottom:26px}
+h2{font-family:'Bebas Neue',sans-serif;font-weight:400;letter-spacing:.06em;font-size:30px;color:var(--gold);margin:38px 0 10px;border-bottom:1px solid #263a66;padding-bottom:6px}
+h3{font-size:18px;margin:18px 0 6px;color:#fff}
+p{margin-bottom:14px}
+ul{margin:0 0 16px 22px}
+li{margin-bottom:8px}
+.card{background:var(--navy2);border:1px solid #263a66;border-radius:12px;padding:18px 20px;margin:18px 0}
+.line{background:linear-gradient(135deg,#1a2c58,#0f1d3d);border:1px solid var(--gold);border-radius:12px;padding:20px 22px;margin:20px 0}
+.line .big{font-family:'Bebas Neue',sans-serif;font-size:34px;color:var(--gold);letter-spacing:.05em;line-height:1.1}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.stat{background:var(--navy2);border:1px solid #263a66;border-radius:10px;padding:12px 14px}
+.stat b{display:block;font-family:'DM Mono',monospace;font-size:20px;color:#fff}
+.stat span{font-size:13px;color:var(--mute)}
+.dn{color:var(--red)}
+.up{color:var(--green)}
+.chart{margin:18px 0 6px}
+.chart img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid #263a66}
+.cap{font-size:13px;color:var(--mute);margin:8px 0 18px}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #263a66}
+th{font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.1em;color:var(--gold);text-transform:uppercase}
+.btn{display:inline-block;background:var(--gold);color:#16120a;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:8px;margin:6px 8px 6px 0}
+.btn.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold)}
+.tag{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.14em;color:var(--gold);text-transform:uppercase}
+.src{font-size:12.5px;color:var(--mute);margin-top:30px}
+.foot{margin-top:40px;border-top:1px solid #263a66;padding-top:18px;font-size:13px;color:var(--mute);text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">The Morning Brew</div>
+  <h1 class="title">Bitcoin Comes Home</h1>
+  <div class="date">TUESDAY &middot; DECEMBER 22, 2026</div>
+
+  <div id="gate">
+    <p>You need an <b>access code</b> to read this newsletter. The code is in the email we sent you.</p>
+    <input id="em" type="email" placeholder="Your email" autocomplete="email">
+    <input id="cd" type="text" placeholder="Access code" autocomplete="off">
+    <div class="err" id="err"></div>
+    <button id="go" type="button">Open the newsletter</button>
+    <div class="small">No code? Email <a href="mailto:blockwallstreet638@gmail.com">blockwallstreet638@gmail.com</a></div>
+  </div>
+
+  <div id="content">
+    <p class="intro">Good morning, family. The market is heavy again today, so we want to look past the price and show you where bitcoin is heading in everyday life: health savings, life insurance, the family home and the savings account. Then we will show you a calm way to build a position without watching the screen all day.</p>
+
+    <h2>The Market: Still Below the Line</h2>
+    <div class="stats">
+      <div class="stat"><b>~$45K</b><span>Bitcoin early Tuesday</span></div>
+      <div class="stat"><b class="dn">$42,500</b><span>Downside level we are watching</span></div>
+      <div class="stat"><b class="up">$51,000</b><span>Upside level bulls must reclaim</span></div>
+      <div class="stat"><b class="dn">12</b><span>Fear and Greed Index: extreme fear</span></div>
+    </div>
+    <p>Bitcoin closed Monday near $45,048 and dipped under $45,000 overnight before steadying. A bounce toward $45,900 did not hold. Below $42,500, the December 5 low near $40,800 comes back into view.</p>
+    <div class="line">
+      <div class="tag">Our line in the sand</div>
+      <div class="big">The 20-Day EMA</div>
+      <p style="margin:8px 0 0">As long as Bitcoin trades below its 20-day exponential moving average, we treat the short-term trend as down and rallies as bounces.</p>
+    </div>
+
+    <h2>Today's Headlines</h2>
+    <h3>Bitcoin ETFs lose money again while Ether ETFs gain</h3>
+    <p>U.S. spot Bitcoin ETFs saw about $217 million leave on Monday. Spot Ether ETFs took in about $27 million, their third day of inflows in a row. Source: <a href="https://cointelegraph.com/markets/ether-etf-three-day-inflow-bitcoin-outflows">Cointelegraph</a>.</p>
+    <h3>Inflation report due tomorrow</h3>
+    <p>November PCE inflation and third-quarter GDP arrive Wednesday at 8:30 a.m. ET. A hot number would strengthen the case for higher interest rates, which usually weighs on crypto. Source: <a href="https://financefeeds.com/bitcoin-price-44771-tuesday-etf-outflows-return-fear-index-12-bull-51000-bear-40800/">FinanceFeeds</a>.</p>
+
+    <h2>Bitcoin Enters the Home</h2>
+    <p>These companies show how bitcoin is moving into ordinary household finances. We are sharing them for education. They are not endorsements, and each one has terms you should read slowly.</p>
+    <div class="card"><div class="tag">Health</div><h3>SOUND HSA: a health savings account in bitcoin</h3>
+      <p>SOUND HSA lets you hold actual bitcoin inside a Health Savings Account, which carries the HSA tax advantages for medical costs. <b>Check first:</b> you need an HSA-eligible health plan. It lists a $300 yearly account fee, a $50 activation fee and 1% on bitcoin trades, so fees matter on a small balance.</p><a href="https://soundhsa.com/">Visit SOUND HSA</a></div>
+    <div class="card"><div class="tag">Protection</div><h3>Meanwhile: life insurance in bitcoin</h3>
+      <p>Meanwhile is a licensed Bermuda insurer. Premiums and the death benefit are in bitcoin, and after the first year you may borrow against the policy. <b>Check first:</b> this is a long commitment. Read the surrender terms, confirm it is available where you live, and ask a tax professional how it applies to you.</p><a href="https://meanwhile.bm/">Visit Meanwhile</a></div>
+    <div class="card"><div class="tag">Home equity</div><h3>Horizon: turning home equity into bitcoin</h3>
+      <p>Horizon connects homeowners with providers who advance part of their home equity to buy bitcoin, with no monthly payments. <b>Check first:</b> this is not free money. You settle later, your home is tied to the agreement, and bitcoin can fall sharply. The listed minimum is $20,000, and <b>Illinois was not on its list of available states</b> when we checked.</p><a href="https://www.joinhorizon.com/">Visit Horizon</a></div>
+    <div class="card"><div class="tag">Borrowing and lending</div><h3>Peoples Reserve: bitcoin-powered finance</h3>
+      <p>Peoples Reserve describes mortgages, bonds and credit lines built on bitcoin, and lists its next bitcoin bond issuance for the first quarter of 2027. <b>Check first:</b> its lowest borrowing rates depend on holding its own PRN token, which adds a second risk.</p><a href="https://www.peoplesreserve.com/">Visit Peoples Reserve</a></div>
+
+    <h2>Your Idle Cash: Aave App</h2>
+    <p>Aave App is now open on iPhone and Android. It advertises up to 7.25% APY on your balance, earning every second, with no lockups. You can connect a bank account or deposit supported stablecoins. Bank connections are listed for eligible users in the U.S. (not New York), the U.K. and the European Economic Area.</p>
+    <p><b>Know before you deposit:</b> Aave is not a bank, your money is not insured by any government agency, the rate varies and is not guaranteed, and terms apply. <a href="https://aave.com/blog/aave-app-launch">Read the announcement</a>.</p>
+
+    <h2>The Dollar A Day Method</h2>
+    <div class="line"><div class="tag">Block Wall Street motto</div><div class="big">A Dollar A Day Keeps Poverty Away</div></div>
+    <p>Dollar-cost averaging means buying the same dollar amount on a set schedule, whatever the price is. The idea is to put in an amount so small that you do not feel the urge to check it every five minutes. When the price falls, your dollar buys more. When it rises, it buys less, and you never have to guess the perfect day.</p>
+    <p>Small amounts add up. One dollar a day is $365 in a year and $1,825 in five years, before any gain or loss in price. You can use the same habit with other cryptocurrencies, but smaller coins carry more risk, so know what you own. Never use money you need for bills.</p>
+    <p><a class="btn" href="https://blockwallstreet.biz/dca-calculator-BWSSite.html">Try the DCA calculator</a></p>
+    <h3>Put it on autopilot with Bankr</h3>
+    <p><a href="https://bankr.bot/">Bankr</a> can run recurring buys for you. A plain request such as &ldquo;buy $7 of BTC every week&rdquo; sets up the schedule. Three things to know: on networks such as Base and Solana you hold a wrapped form of bitcoin and not native bitcoin; <a href="https://bankr-support.support.site/article/automations">standard accounts limit each automation to 100 runs</a>, so a daily plan must be renewed; and check the fees, because they can eat into very small buys.</p>
+
+    <h2>Reading Room</h2>
+    <p>Visit our <a href="https://blockwallstreet.biz/e-books-BWSSite.html">e-books page</a>. These three are free:</p>
+    <ul>
+      <li><a href="https://www.ourboox.com/bp/1732507/"><b>Understanding The Digital Asset Frontier</b></a>: the place to start. It covers money, Bitcoin, crypto, Web3 and where finance is heading.</li>
+      <li><a href="https://www.ourboox.com/b/1727423/what-are-automated-investment-vaults/"><b>What Are Automated Investment Vaults</b></a>: a study guide to AI-powered wealth tools, including BankrBot, MamoBot and Krystal AI vaults.</li>
+      <li><a href="https://www.ourboox.com/b/1732675/the-next-frontier-of-next-gen-finance/"><b>The Next Frontier of Next Gen Finance</b></a>: how digital assets, treasury systems and decentralized infrastructure fit into a new financial model.</li>
+    </ul>
+    <p>Also on the shelf: <b>The Puzzle (2026 Edition)</b>, on the enigma behind Bitcoin; <b>Rebuilding Black Wealth in the Digital Age</b>, a study guide for Black Americans; and <b>From Vices To Investments</b>, on turning money you burn into money you build, with a free preview.</p>
+
+    <h2>New to Crypto? Start With the Beginners Course</h2>
+    <div class="card"><div class="tag">Only $44</div><h3>Bitcoin, Crypto &amp; DeFi: The Complete Beginner's Course</h3>
+      <p>Stop guessing and start understanding. This course takes you from the basics of money to the tools people use to own and use digital assets today. It is written for readers ages 14 and up and takes about three to four hours at your own pace.</p>
+      <ul><li>Three parts: Bitcoin, the major cryptocurrencies, and DeFi</li><li>Section quizzes, a master exam and a certificate of completion</li><li>Your progress saved under your email address</li><li>A <b>free 15-minute consultation</b> with Block Wall Street</li></ul>
+      <a class="btn" href="https://blockwallstreet.biz/Beginners-Course-Landing-BWSSite.html">Enroll for $44</a></div>
+
+    <h2>Free Game: Learn to Code</h2>
+    <div class="card"><h3>Black Belt Code</h3><p>Step into a futuristic 1929 Chicago as the new Ledger Clerk and learn real JavaScript across nine coding chapters, with a certificate at the end. It is free to play.</p><a class="btn" href="https://blockwallstreet.biz/black-belt-code-BWSSite.html">Play Black Belt Code</a></div>
+
+    <h2>Coming in 2027: Our Affiliate Program</h2>
+    <div class="card"><p>We will be opening an affiliate program in 2027 for people who want to share Block Wall Street education and earn for it. If that sounds like you, tell us about yourself now.</p><a class="btn" href="https://blockwallstreet.biz/affiliate-BWSSite.html">Fill out the affiliate interest form</a></div>
+
+    <p style="margin-top:28px">Stay patient, stay consistent, and stay learning.</p>
+    <p>Amir<br>Block Wall Street</p>
+    <div class="src">Prices are approximate and move quickly. Company details were taken from each company's own pages on December 22, 2026 and can change.</div>
+    <div class="foot">Education only, not financial, legal or tax advice. Crypto is risky and you can lose money, so do your own research. Reply "unsubscribe" to stop receiving these emails.</div>
+  </div>
+</div>
+<script>
+(function(){
+  var CODE='BWSNWSL';
+  function open(){
+    document.getElementById('gate').style.display='none';
+    document.getElementById('content').style.display='block';
+    window.scrollTo(0,0);
+  }
+  try{ if(sessionStorage.getItem('bws_brew_ok')==='1'){ open(); } }catch(e){}
+  document.getElementById('go').addEventListener('click',function(){
+    var em=document.getElementById('em').value.trim();
+    var cd=document.getElementById('cd').value.trim().toUpperCase();
+    var err=document.getElementById('err');
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ err.textContent='Please enter the email address this newsletter was sent to.'; return; }
+    if(cd!==CODE){ err.textContent='That access code is not correct. Check the email we sent you.'; return; }
+    err.textContent='';
+    try{ sessionStorage.setItem('bws_brew_ok','1'); }catch(e){}
+    open();
+  });
+  document.getElementById('cd').addEventListener('keydown',function(e){ if(e.key==='Enter'){ document.getElementById('go').click(); } });
+})();
+</script>
+</body>
+</html>
