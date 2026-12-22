@@ -57,6 +57,18 @@ canvas{width:100%;display:block;background:var(--panel2);border:1px solid var(--
 .cfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .chk{display:flex;align-items:center;gap:6px;font-size:12.5px}.chk input{accent-color:var(--gold)}
 #toast{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:50;max-width:340px}
+#bell{position:fixed;right:16px;top:68px;z-index:60;background:#1d2027;color:#e9e7e1;border:1px solid var(--gold);border-radius:999px;padding:8px 14px;cursor:pointer;font:600 13px system-ui}
+#bellN{background:#ff5c5c;color:#fff;border-radius:999px;padding:1px 7px;margin-left:4px}
+#inbox{position:fixed;right:16px;top:112px;z-index:61;width:min(360px,calc(100vw - 32px));max-height:65vh;overflow:auto;background:#1d2027;border:1px solid var(--gold);border-radius:12px;padding:12px;box-shadow:0 12px 40px #000c;font-size:13px}
+#inbox[hidden],#bellN[hidden]{display:none}
+#inbox .ih{display:flex;gap:8px;align-items:center}#inbox .ih strong{flex:1}
+#inbox .it{border-top:1px solid #ffffff1f;padding:8px 0;margin-top:8px}
+#pop{position:fixed;left:50%;top:68px;transform:translateX(-50%);z-index:70;display:flex;flex-direction:column;gap:8px;width:min(420px,calc(100vw - 32px));max-height:70vh;overflow:auto}
+#pop .pp{background:#1d2027;border:2px solid var(--gold);border-radius:12px;padding:12px 14px;box-shadow:0 12px 40px #000c;font-size:14px}
+#pop .pp button{margin-top:8px}
+.sendby{grid-column:1/-1}
+.sendby .row{flex-wrap:wrap;gap:16px}
+.sendby label{display:inline-flex;gap:6px;align-items:center}
 .tst{background:#1d2027;border:1px solid var(--gold);border-radius:10px;padding:10px 12px;box-shadow:0 8px 30px #0009;font-size:13px}
 #status{font-size:12px;color:var(--mut)}#status.err{color:var(--dn)}
 details summary{cursor:pointer;color:var(--gold2)}
@@ -103,7 +115,7 @@ details summary{cursor:pointer;color:var(--gold2)}
 <section class="card">
   <h2 id="fh">Add a transaction</h2>
   <div class="form">
-    <label class="f">Coin (search any coin)<input type="text" id="fs" list="symlist" placeholder="BTC or EVAA" autocomplete="off"></label>
+    <label class="f">Coin (name, ticker, contract address or GeckoTerminal link)<input type="text" id="fs" list="symlist" placeholder="BTC, EVAA or paste 0x… / link" autocomplete="off"></label>
     <label class="f">Type<select id="ft"><option value="buy">Buy</option><option value="sell">Sell</option><option value="deposit">Deposit</option><option value="withdraw">Withdraw</option></select></label>
     <label class="f">Amount<input type="number" id="fa" step="any" min="0" placeholder="0.5"></label>
     <label class="f"><span id="plab">Price per coin ($)</span><input type="number" id="fp" step="any" min="0" placeholder="65000"></label>
@@ -139,6 +151,7 @@ details summary{cursor:pointer;color:var(--gold2)}
     <label class="f">Value<input type="number" id="av" step="any" placeholder="70000"></label>
     <label class="f">Repeat
       <select id="ar"><option value="0">Only once</option><option value="1">At most once an hour</option><option value="6">At most every 6 hours</option><option value="24">At most once a day</option></select></label>
+    <div class="f sendby">Send to (the in-app pop-up always shows)<div class="row"><label><input type="checkbox" id="vEm" checked> Email</label><label><input type="checkbox" id="vSms" checked> Text message</label><label><input type="checkbox" id="vOth" checked> Telegram, WhatsApp, push, Discord</label></div></div>
     <div class="row"><button class="btn gold" id="aadd">Add alert</button></div>
   </div>
   <div id="amsg" class="note"></div>
@@ -153,23 +166,28 @@ details summary{cursor:pointer;color:var(--gold2)}
     <label class="f">Telegram bot token<input type="password" id="tgToken" placeholder="123456:ABC…" autocomplete="off"></label>
     <label class="f">Telegram chat ID<input type="text" id="tgChat" placeholder="123456789"></label>
     <label class="f">Email: your Web3Forms access key<input type="password" id="wfKey" placeholder="paste your key" autocomplete="off"></label>
+    <label class="f">Text message: your mobile number<input type="text" inputmode="tel" id="smsPhone" placeholder="+13125551234" autocomplete="tel"></label>
+    <label class="f">Text message: your Textbelt key<input type="password" id="smsKey" autocomplete="off"></label>
     <label class="f">Phone push: ntfy topic<input type="text" id="ntfyTopic" placeholder="bws-alerts-8f3k29xq7z"></label>
     <label class="f">WhatsApp phone (with country code)<input type="text" id="waPhone" placeholder="+13125551234"></label>
     <label class="f">WhatsApp CallMeBot key<input type="password" id="waKey" autocomplete="off"></label>
     <label class="f">Discord webhook URL<input type="password" id="discord" placeholder="https://discord.com/api/webhooks/…" autocomplete="off"></label>
   </div>
   <div class="row" style="margin-top:12px"><button class="btn gold" id="csave">Save</button><button class="btn" id="ctest">Send a test alert</button><span id="cmsg" class="note"></span></div>
-  <details style="margin-top:10px"><summary>How to set each one up (free)</summary>
+  <details style="margin-top:10px"><summary>How to set each one up (all free except text messages)</summary>
     <div class="note" style="line-height:1.6">
     <b>Telegram:</b> message @BotFather, send /newbot, paste the token it gives you. Message your new bot once, open <code>api.telegram.org/bot&lt;token&gt;/getUpdates</code> in a browser and copy the number after "chat":{"id":.<br>
     <b>Email:</b> go to web3forms.com, enter the email that should receive alerts, and paste the access key they send you. Each person uses their own key, so alerts go to their own inbox.<br>
     <b>Phone:</b> install the free <b>ntfy</b> app, subscribe to a long random topic name, and type the same name above. Alerts arrive as push notifications. <b>WhatsApp:</b> follow CallMeBot's one-time setup to get a key for your number.<br>
-    <b>Text messages (SMS):</b> normal SMS needs a paid service, so it isn't built in. Phone push, WhatsApp and Telegram all reach your phone for free.<br>
+    <b>Text messages (SMS):</b> these use textbelt.com, a paid service. Create a key on textbelt.com, buy texts for it, then enter your number and key above. Each alert text uses one credit, and so does the test button. This page cannot confirm that a text arrived.<br>
     <b>Important:</b> alerts are checked every minute while this page is open in a browser tab. If the tab is closed, nothing is checked. Keys are stored only in this browser.</div>
   </details>
 </section>
 </main>
 <div id="toast"></div>
+<button type="button" id="bell" aria-expanded="false">🔔 Alerts <b id="bellN" hidden>0</b></button>
+<div id="inbox" hidden role="dialog" aria-label="Alerts"><div class="ih"><strong>Alerts</strong><button type="button" class="btn sm" id="ibClear">Clear all</button><button type="button" class="btn sm" id="ibClose">Close</button></div><div id="ibList"></div></div>
+<div id="pop" role="alert" aria-live="assertive"></div>
 
 <script>
 (function(){
@@ -177,8 +195,8 @@ details summary{cursor:pointer;color:var(--gold2)}
 var $=function(id){return document.getElementById(id)};
 var KEY='avaxLiqWatch.v1',PKEY='bws_pf_v1',STABLES={USDT:1,USDC:1,DAI:1,FDUSD:1,TUSD:1,USDE:1,USD:1,BUSD:1,PYUSD:1};
 /* ---------- storage ---------- */
-var S={tx:[],alerts:[],hist:[],cg:{}};
-try{var r=JSON.parse(localStorage.getItem(PKEY)||'null');if(r){S.tx=r.tx||[];S.alerts=r.alerts||[];S.hist=r.hist||[];S.cg=r.cg||{}}}catch(e){}
+var S={tx:[],alerts:[],hist:[],cg:{},gt:{}};
+try{var r=JSON.parse(localStorage.getItem(PKEY)||'null');if(r){S.tx=r.tx||[];S.alerts=r.alerts||[];S.hist=r.hist||[];S.cg=r.cg||{};S.gt=r.gt||{}}}catch(e){}
 function save(){try{localStorage.setItem(PKEY,JSON.stringify(S))}catch(e){}}
 function chanGet(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){return{}}}
 function chanSet(o){var c=chanGet();Object.keys(o).forEach(function(k){c[k]=o[k]});try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}}
@@ -222,7 +240,9 @@ function loadCG(){
 function bestOf(c){var b=c[0];c.forEach(function(e){if((CG.rank[e.id]||1e9)<(CG.rank[b.id]||1e9))b=e});return b}
 /* Turns whatever was typed or picked into a symbol, and remembers which CoinGecko coin it is. */
 function resolveSym(raw){
-  raw=String(raw||'').trim();var e=CG.byLabel[raw],s,id=null;
+  raw=String(raw||'').trim();if(S.gt[raw.toUpperCase()])return raw.toUpperCase();
+  if(isAddr(raw))return '';
+  var e=CG.byLabel[raw],s,id=null;
   if(e){s=e.s;id=e.id}
   else{s=cleanSym(raw.split(' \u00b7 ')[0]);if(!s||STABLES[s]||BIN[s]||S.cg[s])return s;
     var c=CG.bySym[s]||[];if(c.length){var b=bestOf(c);id=b.id;if(c.length>1&&!CG.rank[b.id])toast(c.length+' coins use the symbol '+s+'. Using '+b.n+'. To pick a different one, choose it from the list.')}}
@@ -246,6 +266,64 @@ function fetchCG(syms){
   var list=Object.keys(ids);if(!list.length)return Promise.resolve();
   return getJ(CGB+'/simple/price?ids='+encodeURIComponent(list.join(','))+'&vs_currencies=usd&include_24hr_change=true').then(function(j){
     list.forEach(function(id){var q=j[id];if(q&&q.usd>0)P[ids[id]]={p:q.usd,ch:q.usd_24h_change||0,src:'cg'}})})}
+/* ---------- GeckoTerminal: any token by contract address or link ---------- */
+var GT='https://api.geckoterminal.com/api/v2';
+function isAddr(x){x=String(x||'').trim();return /geckoterminal\.com\//i.test(x)||/^0x[0-9a-fA-F]{40}$/.test(x)||/^0x[0-9a-fA-F]{64}(::\w+::\w+)?$/.test(x)||/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(x)||/^[EU]Q[\w-]{46}$/.test(x)}
+function same(a,b){a=String(a);b=String(b);return a.indexOf('0x')===0?a.toLowerCase()===b.toLowerCase():a===b}
+function gtKey(sym,net,addr){
+  var k;for(k in S.gt){if(S.gt[k].net===net&&same(S.gt[k].addr,addr))return k}
+  var base=cleanSym(sym)||'TOKEN';
+  var taken=function(s){return !!(STABLES[s]||BIN[s]||CG.bySym[s]||S.cg[s]||S.gt[s]||S.tx.some(function(t){return t.sym===s}))};
+  if(!taken(base))return base;
+  var tail=String(addr).replace(/[^A-Za-z0-9]/g,'').toUpperCase(),n=4;k=base+'-'+tail.slice(-n);
+  while(S.gt[k]&&n<tail.length){n+=2;k=base+'-'+tail.slice(-n)}
+  return k}
+/* Finds the pool with the most money in it for whatever was pasted. */
+function gtLookup(raw){
+  raw=String(raw).trim();
+  var m=raw.match(/geckoterminal\.com\/(?:[a-z]{2}(?:-[A-Z]{2})?\/)?([a-z0-9_-]+)\/(pools|tokens)\/([^\/?#\s]+)/i);
+  var inc='include=base_token,quote_token',url,want=null;
+  if(m&&m[2].toLowerCase()==='pools')url=GT+'/networks/'+m[1]+'/pools/'+encodeURIComponent(m[3])+'?'+inc;
+  else if(m){want=m[3];url=GT+'/networks/'+m[1]+'/tokens/'+encodeURIComponent(want)+'/pools?'+inc}
+  else{want=raw;url=GT+'/search/pools?query='+encodeURIComponent(raw)+'&'+inc}
+  return getJ(url).then(function(j){
+    var pools=[].concat(j.data||[]),toks={};(j.included||[]).forEach(function(t){toks[t.id]=t.attributes});
+    var found=[];
+    pools.forEach(function(pl){
+      var net=pl.id.slice(0,pl.id.length-pl.attributes.address.length-1);
+      ['base','quote'].forEach(function(side){
+        var rel=pl.relationships[side+'_token'],t=rel&&toks[rel.data.id];if(!t)return;
+        if(want?!same(t.address,want):side!=='base')return;
+        var price=+pl.attributes[side+'_token_price_usd'];if(!(price>0))return;
+        found.push({net:net,addr:t.address,pool:pl.attributes.address,side:side,sym:t.symbol,name:t.name,price:price,liq:+pl.attributes.reserve_in_usd||0,ch:side==='base'?+((pl.attributes.price_change_percentage||{}).h24)||0:0})})});
+    if(!found.length)throw new Error('none');
+    found.sort(function(a,b){return (a.side==='base'?0:1)-(b.side==='base'?0:1)||b.liq-a.liq});
+    var f=found[0],k=gtKey(f.sym,f.net,f.addr);
+    S.gt[k]={net:f.net,addr:f.addr,pool:f.pool,name:f.name};P[k]={p:f.price,ch:f.ch,src:'gt'};delete HIST[k];save();
+    f.key=k;return f})}
+function fetchGT(syms){
+  var nets={};syms.forEach(function(s){var g=S.gt[s];if(g)(nets[g.net]=nets[g.net]||[]).push(s)});
+  var jobs=[];
+  Object.keys(nets).forEach(function(net){
+    for(var i=0;i<nets[net].length;i+=30)(function(group){
+      var url=GT+'/networks/'+net+'/pools/multi/'+group.map(function(s){return S.gt[s].pool}).join(',')+'?include=base_token,quote_token';
+      jobs.push(getJ(url).then(function(j){
+        (j.data||[]).forEach(function(pl){group.forEach(function(s){
+          var g=S.gt[s];if(!same(pl.attributes.address,g.pool))return;
+          var base=same(pl.relationships.base_token.data.id.slice(net.length+1),g.addr),v=+pl.attributes[(base?'base':'quote')+'_token_price_usd'];
+          if(v>0)P[s]={p:v,ch:base?+((pl.attributes.price_change_percentage||{}).h24)||0:0,src:'gt'}})})}).catch(function(){}))
+    })(nets[net].slice(i,i+30))});
+  return Promise.all(jobs)}
+function onPaste(inp){
+  var raw=inp.value.trim();if(!isAddr(raw)||S.gt[raw.toUpperCase()])return;
+  var say=function(t,bad){if(inp.id==='as'){$('amsg').textContent=t;$('amsg').style.color=bad?'#ff5c5c':''}else msg(t,bad)};
+  say('Looking it up on GeckoTerminal…');
+  gtLookup(raw).then(function(f){
+    if(inp.value.trim()!==raw)return;
+    inp.value=f.key;if(inp.id==='fs'&&!$('fp').value)$('fp').value=f.price;
+    say('Found '+f.name+' ('+f.key+') on '+f.net+' at '+px(f.price)+', pool liquidity '+cmp(f.liq)+(f.liq<10000?'. Very thin pool, so the price may be unreliable.':'.'),f.liq<10000);
+  }).catch(function(e){say(e.message==='HTTP 429'?'GeckoTerminal is busy. Wait a minute and paste it again.':'GeckoTerminal has no pool for that address. Check it and paste again.',true)})}
+['fs','as'].forEach(function(i){$(i).addEventListener('input',function(){onPaste(this)})});
 /* ---------- prices ---------- */
 var P={},BIN={},PSRC='';
 function getJ(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
@@ -264,10 +342,10 @@ function refresh(){
   var cgNeed=[];
   return fetchBinance().then(function(){PSRC='Binance'},function(){PSRC=''}).then(function(){
     var need=needSyms(),miss=[];
-    need.forEach(function(s){if(STABLES[s]){P[s]={p:1,ch:0,src:'fix'}}else if(S.cg[s]){cgNeed.push(s)}else if(BIN[s]){P[s]={p:BIN[s].p,ch:BIN[s].ch,src:'bin'}}else miss.push(s)});
-    return fetchCG(cgNeed).catch(function(){}).then(function(){
+    need.forEach(function(s){if(S.gt[s])return;if(STABLES[s]){P[s]={p:1,ch:0,src:'fix'}}else if(S.cg[s]){cgNeed.push(s)}else if(BIN[s]){P[s]={p:BIN[s].p,ch:BIN[s].ch,src:'bin'}}else miss.push(s)});
+    return fetchGT(need).then(function(){return fetchCG(cgNeed)}).catch(function(){}).then(function(){
       return fetchCC(miss.concat(cgNeed.filter(function(s){return !P[s]}))).catch(function(){})})}).then(function(){
-    var left=needSyms().filter(function(s){return !P[s]&&!STABLES[s]});
+    var left=needSyms().filter(function(s){return !P[s]&&!STABLES[s]&&!S.gt[s]});
     left.forEach(function(s){if(!S.cg[s]&&CG.bySym[s])S.cg[s]=bestOf(CG.bySym[s]).id});
     if(left.length)save();
     return fetchCG(left).catch(function(){})}).then(function(){
@@ -316,7 +394,7 @@ function render(){
    k('Best / worst',T.best?esc(T.best.sym)+' '+pc(T.best.plp,1):'—',T.worst?'worst: '+esc(T.worst.sym)+' '+pc(T.worst.plp,1):'',T.best?cls(T.best.plp):'')+
    k('Realized profit (sold)',usd(T.real),'from sells',cls(T.real));
   function k(t,v,s,c){return '<div class="kpi"><div class="t">'+t+'</div><div class="v '+(c||'')+'">'+v+'</div><div class="s">'+s+'</div></div>'}
-  $('hb').innerHTML=ps.length?ps.map(function(p,i){return '<tr><td class="l"><span class="sym" style="color:'+COL[i%COL.length]+'">'+esc(p.sym)+'</span></td><td>'+amt(p.amt)+'</td><td>'+(p.amt>0?px(p.cost/p.amt):'—')+'</td><td>'+(p.price==null?'<span class="mut">no price</span>':px(p.price))+'</td><td class="'+cls(p.ch||0)+'">'+(p.ch==null?'—':pc(p.ch))+'</td><td>'+usd(p.value)+'</td><td class="'+cls(p.pl||0)+'">'+(p.pl==null?'—':usd(p.pl)+' ('+pc(p.plp,1)+')')+'</td><td>'+(T.val>0?(p.value/T.val*100).toFixed(1)+'%':'—')+'</td><td class="'+cls(p.real)+'">'+(p.real?usd(p.real):'—')+'</td><td><button class="btn sm" data-add="'+esc(p.sym)+'">+ Add</button></td></tr>'}).join(''):'<tr><td colspan="10" class="empty">No holdings yet. Add your first buy below.</td></tr>';
+  $('hb').innerHTML=ps.length?ps.map(function(p,i){return '<tr><td class="l"><span class="sym" style="color:'+COL[i%COL.length]+'">'+esc(p.sym)+'</span>'+(S.gt[p.sym]?' <a class="note" target="_blank" rel="noopener" href="https://www.geckoterminal.com/'+esc(S.gt[p.sym].net)+'/pools/'+esc(S.gt[p.sym].pool)+'" title="'+esc(S.gt[p.sym].name)+'">chart ↗</a>':'')+'</td><td>'+amt(p.amt)+'</td><td>'+(p.amt>0?px(p.cost/p.amt):'—')+'</td><td>'+(p.price==null?'<span class="mut">no price</span>':px(p.price))+'</td><td class="'+cls(p.ch||0)+'">'+(p.ch==null?'—':pc(p.ch))+'</td><td>'+usd(p.value)+'</td><td class="'+cls(p.pl||0)+'">'+(p.pl==null?'—':usd(p.pl)+' ('+pc(p.plp,1)+')')+'</td><td>'+(T.val>0?(p.value/T.val*100).toFixed(1)+'%':'—')+'</td><td class="'+cls(p.real)+'">'+(p.real?usd(p.real):'—')+'</td><td><button class="btn sm" data-add="'+esc(p.sym)+'">+ Add</button></td></tr>'}).join(''):'<tr><td colspan="10" class="empty">No holdings yet. Add your first buy below.</td></tr>';
   var txs=S.tx.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});
   $('tb').innerHTML=txs.length?txs.map(function(t){return '<tr><td class="l">'+esc(t.date)+'</td><td class="l sym">'+esc(t.sym)+'</td><td class="l '+typeCls(t.type)+'">'+typeName(t.type)+'</td><td>'+amt(t.amt)+'</td><td>'+px(t.price)+'</td><td>'+usd(t.amt*t.price)+'</td><td>'+(t.fee?usd(t.fee):'—')+'</td><td class="l mut">'+esc(t.note||'')+'</td><td><button class="btn sm" data-edit="'+t.id+'">Edit</button> <button class="btn sm" data-del="'+t.id+'">Delete</button></td></tr>'}).join(''):'<tr><td colspan="9" class="empty">Nothing here yet.</td></tr>';
   donut(ps,T.val);drawChart();renderAlerts();
@@ -337,7 +415,8 @@ function loadHist(sym){
   function viaBin(){return getJ('https://data-api.binance.vision/api/v3/klines?symbol='+sym+'USDT&interval=1d&limit=400').then(function(a){HIST[sym]=a.map(function(k){return[k[0],+k[4]]})})}
   function viaCC(){return getJ('https://min-api.cryptocompare.com/data/v2/histoday?fsym='+sym+'&tsym=USD&limit=400').then(function(j){var d=((j.Data&&j.Data.Data)||[]).map(function(q){return[q.time*1000,q.close]}).filter(function(q){return q[1]>0});if(!d.length)throw new Error('none');HIST[sym]=d})}
   function viaCG(){var id=S.cg[sym];if(!id)return Promise.reject(new Error('no id'));return getJ(CGB+'/coins/'+encodeURIComponent(id)+'/market_chart?vs_currency=usd&days=365').then(function(j){var d=(j.prices||[]).filter(function(q){return q[1]>0});if(!d.length)throw new Error('none');HIST[sym]=d})}
-  var chain=S.cg[sym]?viaCG().catch(viaBin).catch(viaCC):viaBin().catch(viaCC).catch(viaCG);
+  function viaGT(){var g=S.gt[sym];return getJ(GT+'/networks/'+g.net+'/pools/'+g.pool+'/ohlcv/day?limit=400&currency=usd&token='+encodeURIComponent(g.addr)).then(function(j){var d=((j.data&&j.data.attributes.ohlcv_list)||[]).map(function(q){return[q[0]*1000,+q[4]]}).filter(function(q){return q[1]>0}).sort(function(a,b){return a[0]-b[0]});if(!d.length)throw new Error('none');HIST[sym]=d})}
+  var chain=S.gt[sym]?viaGT():S.cg[sym]?viaCG().catch(viaBin).catch(viaCC):viaBin().catch(viaCC).catch(viaCG);
   return chain.catch(function(){HIST[sym]=null});
 }
 function histOK(s){return !!STABLES[s]||!!(HIST[s]&&HIST[s].length)}
@@ -459,10 +538,11 @@ function hint(){var t=$('ft').value;$('thint').textContent=HINTS[t]||'';$('plab'
 $('ft').onchange=hint;hint();
 $('fcur').onclick=function(){var s=resolveSym($('fs').value),q=P[s]||(BIN[s]&&{p:BIN[s].p}),no=function(){msg('No live price for '+(s||'that coin')+' yet. Type the price yourself.',true)};
   if(q){$('fp').value=q.p;return}
-  if(S.cg[s])fetchCG([s]).then(function(){if(P[s])$('fp').value=P[s].p;else no()}).catch(no);else no()};
+  if(S.gt[s])fetchGT([s]).then(function(){if(P[s])$('fp').value=P[s].p;else no()});
+  else if(S.cg[s])fetchCG([s]).then(function(){if(P[s])$('fp').value=P[s].p;else no()}).catch(no);else no()};
 $('fadd').onclick=function(){
   var s=resolveSym($('fs').value),a=parseFloat($('fa').value),p=parseFloat($('fp').value),d=$('fd').value,f=parseFloat($('ffee').value)||0;
-  if(!s)return msg('Type a coin symbol, like BTC.',true);if(!(a>0))return msg('Enter an amount above zero.',true);if(!(p>=0))return msg('Enter the price per coin.',true);if(!d)return msg('Pick a date.',true);
+  if(!s)return msg(isAddr($('fs').value)?'Wait for the address lookup to finish, then press Add.':'Type a coin symbol, like BTC.',true);if(!(a>0))return msg('Enter an amount above zero.',true);if(!(p>=0))return msg('Enter the price per coin.',true);if(!d)return msg('Pick a date.',true);
   if(!isIn($('ft').value)){var have=positions().filter(function(q){return q.sym===s})[0];var cur=have?have.amt:0;if(editing){var old=S.tx.filter(function(q){return q.id===editing})[0];if(old&&old.sym===s&&!isIn(old.type))cur+=old.amt;if(old&&old.sym===s&&isIn(old.type))cur-=old.amt}if(a>cur+1e-9)return msg('You only hold '+amt(Math.max(0,cur))+' '+s+' to '+($('ft').value==='sell'?'sell':'withdraw')+'.',true)}
   var t={id:editing||uid(),sym:s,type:$('ft').value,amt:a,price:p,date:d,fee:f,note:$('fn').value.trim()};
   if(editing){S.tx=S.tx.map(function(q){return q.id===editing?t:q})}else S.tx.push(t);
@@ -478,21 +558,22 @@ document.addEventListener('click',function(e){
   if(b.dataset.adel){S.alerts=S.alerts.filter(function(q){return q.id!==b.dataset.adel});save();renderAlerts()}
   if(b.dataset.atog){S.alerts.forEach(function(q){if(q.id===b.dataset.atog){q.on=!q.on;if(q.on)q.fired=false}});save();renderAlerts()}
 });
-$('exp').onclick=function(){var rows=['symbol,type,amount,price,date,fee,note'].concat(S.tx.map(function(t){return [t.sym,t.type,t.amt,t.price,t.date,t.fee||0,'"'+(t.note||'').replace(/"/g,'""')+'"'].join(',')}));
+$('exp').onclick=function(){var rows=['symbol,type,amount,price,date,fee,note'].concat(S.tx.map(function(t){return [t.sym,t.type,t.amt,t.price,t.date,t.fee||0,'"'+(t.note||'').replace(/"/g,'""')+'"'].concat(S.gt[t.sym]?['gt:'+[S.gt[t.sym].net,S.gt[t.sym].addr,S.gt[t.sym].pool].join('|')]:[]).join(',')}));
   var bl=new Blob([rows.join('\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='bws-portfolio.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},400)};
 $('imp').onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){
   var lines=rd.result.replace(/\r/g,'').split('\n').filter(function(l){return l.trim()}),n=0;
-  lines.forEach(function(l,i){var p=l.split(',');if(i===0&&/symbol/i.test(p[0]))return;var s=resolveSym(p[0]),ty=(p[1]||'').trim().toLowerCase(),a=parseFloat(p[2]),pr=parseFloat(p[3]),d=(p[4]||'').trim(),fe=parseFloat(p[5])||0;
+  lines.forEach(function(l,i){var p=l.split(',');if(i===0&&/symbol/i.test(p[0]))return;var last=(p[p.length-1]||'').trim();if(last.indexOf('gt:')===0){var g=last.slice(3).split('|'),k=(p[0]||'').trim().toUpperCase();if(g.length===3&&/^[A-Z0-9-]+$/.test(k)&&!S.gt[k])S.gt[k]={net:g[0],addr:g[1],pool:g[2],name:k}}var s=resolveSym(p[0]),ty=(p[1]||'').trim().toLowerCase(),a=parseFloat(p[2]),pr=parseFloat(p[3]),d=(p[4]||'').trim(),fe=parseFloat(p[5])||0;
     if(s&&(ty==='buy'||ty==='sell'||ty==='deposit'||ty==='withdraw')&&a>0&&pr>=0&&/^\d{4}-\d{2}-\d{2}$/.test(d)){S.tx.push({id:uid(),sym:s,type:ty,amt:a,price:pr,date:d,fee:fe,note:(p[6]||'').replace(/"/g,'').trim()});n++}});
   save();msg('Imported '+n+' transactions.');refresh()};rd.readAsText(f)};
 /* ---------- alerts ---------- */
 var KN={pabove:'price above',pbelow:'price below',cabove:'24h change above',cbelow:'24h change below',gabove:'position profit above',gbelow:'position profit below',vabove:'portfolio value above',vbelow:'portfolio value below'};
 $('ak').onchange=function(){var k=$('ak').value;if(k[0]==='v'&&!$('as').value)$('as').value='PORTFOLIO'};
 $('aadd').onclick=function(){
+  try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
   var k=$('ak').value,s=resolveSym($('as').value),v=parseFloat($('av').value),m=$('amsg');m.style.color='';
   if(k[0]==='v')s='PORTFOLIO';else if(!s){m.textContent='Type a coin symbol.';m.style.color='#ff5c5c';return}
   if(isNaN(v)){m.textContent='Enter the number for the alert.';m.style.color='#ff5c5c';return}
-  S.alerts.push({id:uid(),sym:s,kind:k,val:v,rep:+$('ar').value,on:true,last:0,fired:false});save();m.textContent='Alert added.';$('av').value='';refresh();
+  S.alerts.push({id:uid(),sym:s,kind:k,val:v,rep:+$('ar').value,via:{email:$('vEm').checked,sms:$('vSms').checked,other:$('vOth').checked},on:true,last:0,fired:false});save();m.textContent='Alert added.';$('av').value='';refresh();
 };
 function alertText(a){var u=(a.kind==='pabove'||a.kind==='pbelow'||a.kind[0]==='v')?'$':'%';return esc(a.sym)+' '+KN[a.kind]+' '+(u==='$'?usd(a.val,a.val<10?4:2):a.val+'%')}
 function renderAlerts(){
@@ -519,26 +600,47 @@ function checkAlerts(){
   S.alerts.forEach(function(a){if(!a.on)return;var m=condMet(a,T);if(m!==true)return;
     if(a.rep&&a.last&&now-a.last<a.rep*3600*1000)return;fire.push(a)});
   Promise.all(fire.map(function(a){var text='BWS Portfolio alert: '+describe(a,T)+'.';a.last=now;if(!a.rep){a.on=false;a.fired=true}
-    return sendAll(text).then(function(res){S.hist.unshift({t:now,m:text,to:res.length?res.map(function(r){return r.name+(r.ok?'':' (failed)')}).join(', '):'this page only'});S.hist=S.hist.slice(0,50);toast(text)})})).then(function(){if(fire.length){save();renderAlerts()}chk=false},function(){chk=false});
+    popup(text,now);return sendAll(text,a.via).then(function(res){S.hist.unshift({t:now,m:text,to:res.length?res.map(function(r){return r.name+(r.ok?'':' (failed)')}).join(', '):'this page only'});S.hist=S.hist.slice(0,50);save();inbox()})})).then(function(){if(fire.length){save();renderAlerts()}chk=false},function(){chk=false});
 }
 /* ---------- channels (same settings as the Desk) ---------- */
-function loadChan(){var c=chanGet();['tgToken','tgChat','wfKey','ntfyTopic','waPhone','waKey','discord'].forEach(function(k){$(k).value=c[k]||''})}
+var SKEY='sms_pf_v1';
+function smsGet(){try{return JSON.parse(localStorage.getItem(SKEY)||'{}')||{}}catch(e){return{}}}
+function smsSave(){try{localStorage.setItem(SKEY,JSON.stringify({smsPhone:$('smsPhone').value.trim(),smsKey:$('smsKey').value.trim()}))}catch(e){}}
+function loadChan(){var s=smsGet();$('smsPhone').value=s.smsPhone||'';$('smsKey').value=s.smsKey||'';var c=chanGet();['tgToken','tgChat','wfKey','ntfyTopic','waPhone','waKey','discord'].forEach(function(k){$(k).value=c[k]||''})}
 function readChan(){var o={};['tgToken','tgChat','wfKey','ntfyTopic','waPhone','waKey','discord'].forEach(function(k){o[k]=$(k).value.trim()});return o}
-$('csave').onclick=function(){chanSet(readChan());$('cmsg').textContent='Saved on this device.'};
+$('csave').onclick=function(){smsSave();chanSet(readChan());$('cmsg').textContent='Saved on this device.'};
 function beep(){try{var C=window.AudioContext||window.webkitAudioContext,a=new C(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.06;o.start();setTimeout(function(){o.stop();a.close()},220)}catch(e){}}
-function sendAll(msg){
-  var c=chanGet(),out=[],jobs=[],subject=msg.split(': ').slice(1).join(': ').slice(0,100)||msg.slice(0,100);
+function sendAll(msg,via){
+  via=via||{email:true,sms:true,other:true};
+  var all=chanGet(),c=via.other?all:{},sm=smsGet(),out=[],jobs=[],subject=msg.split(': ').slice(1).join(': ').slice(0,100)||msg.slice(0,100);
   try{if('Notification' in window&&Notification.permission==='granted')new Notification('BWS Portfolio',{body:msg})}catch(e){}beep();
   function job(name,fn){jobs.push((async function(){try{out.push({name:name,ok:!!(await fn())})}catch(e){out.push({name:name,ok:false})}})())}
   if(c.discord)job('Discord',async function(){return(await fetch(c.discord,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:msg})})).ok});
   if(c.waPhone&&c.waKey)job('WhatsApp',async function(){await fetch('https://api.callmebot.com/whatsapp.php?phone='+encodeURIComponent(c.waPhone.replace(/\s/g,''))+'&text='+encodeURIComponent(msg)+'&apikey='+encodeURIComponent(c.waKey),{mode:'no-cors'});return true});
   if(c.tgToken&&c.tgChat)job('Telegram',async function(){return(await fetch('https://api.telegram.org/bot'+c.tgToken+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:c.tgChat,text:msg})})).ok});
-  if(c.wfKey)job('Email',async function(){var r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({access_key:c.wfKey,subject:'BWS Portfolio: '+subject,from_name:'BWS Portfolio',message:msg})});var j=await r.json();return j.success});
+  if(via.sms&&sm.smsPhone&&sm.smsKey)job('Text message (sent, not confirmed)',async function(){await fetch('https://textbelt.com/text',{method:'POST',mode:'no-cors',body:new URLSearchParams({phone:sm.smsPhone.replace(/[^\d+]/g,''),message:msg.slice(0,300),key:sm.smsKey})});return true});
+  if(via.email&&all.wfKey)job('Email',async function(){var c=all;var r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({access_key:c.wfKey,subject:'BWS Portfolio: '+subject,from_name:'BWS Portfolio',message:msg})});var j=await r.json();return j.success});
   if(c.ntfyTopic)job('Phone push',async function(){return(await fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:c.ntfyTopic,title:'BWS Portfolio',message:msg,priority:4})})).ok});
   return Promise.all(jobs).then(function(){return out});
 }
-$('ctest').onclick=function(){chanSet(readChan());$('cmsg').textContent='Sending…';try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
+$('ctest').onclick=function(){smsSave();chanSet(readChan());$('cmsg').textContent='Sending…';try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
   sendAll('BWS Portfolio: this is a test alert. If you can read this, your channel works.').then(function(res){$('cmsg').textContent=res.length?res.map(function(r){return r.name+': '+(r.ok?'delivered':'FAILED, check the key or name')}).join(' | '):'No channel is set up yet, so only the sound and desktop popup fired.'})};
+/* ---------- in-app alerts ---------- */
+var seenAt=0;try{seenAt=+localStorage.getItem('bws_pf_seen')||0}catch(e){}
+function popup(text,t){
+  var d=document.createElement('div');d.className='pp';d.innerHTML='<div>'+esc(text)+'</div><button type="button" class="btn sm">Dismiss</button>';
+  d.querySelector('button').onclick=function(){d.remove()};$('pop').prepend(d);
+  while($('pop').children.length>4)$('pop').lastChild.remove()}
+function inbox(){
+  var open=!$('inbox').hidden;
+  if(open){seenAt=Date.now();try{localStorage.setItem('bws_pf_seen',seenAt)}catch(e){}}
+  var n=S.hist.filter(function(x){return x.t>seenAt}).length;$('bellN').textContent=n;$('bellN').hidden=!n;
+  $('ibList').innerHTML=S.hist.length?S.hist.map(function(x){return '<div class="it">'+esc(x.m)+'<div class="mut">'+new Date(x.t).toLocaleString()+' · '+esc(x.to||'this page only')+'</div></div>'}).join(''):'<div class="it mut">No alerts yet.</div>'}
+function openInbox(o){$('inbox').hidden=!o;$('bell').setAttribute('aria-expanded',o);inbox()}
+$('bell').onclick=function(){openInbox($('inbox').hidden)};
+$('ibClose').onclick=function(){openInbox(false)};
+$('ibClear').onclick=function(){S.hist=[];save();inbox();renderAlerts()};
+inbox();
 /* ---------- boot ---------- */
 loadChan();render();loadCG().catch(function(){}).then(refresh);
 setInterval(refresh,60000);
