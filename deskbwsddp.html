@@ -347,6 +347,8 @@ nav .hint{font-size:12.5px !important}
 
     <section class="view" id="v-desk"><div class="pad">
       <div class="vh"><h2>Overview</h2><p id="deskDate"></p></div>
+      <style>.livebox iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#000}.livebox{margin-bottom:18px}@media(max-width:800px){.livebox iframe{display:none}}</style>
+      <div class="box livebox"><h3>Degen Desk Live <a href="liveethbwsddp.html">Open full screen</a></h3><iframe src="liveethbwsddp.html" title="Degen Desk Live" loading="lazy" allow="autoplay"></iframe></div>
       <div class="cards" id="deskPrices"></div>
       <div class="cols">
         <div class="box"><h3>Latest alerts <a data-chat="1">Open feed</a></h3><div id="deskAlerts"></div></div>
@@ -657,6 +659,7 @@ DD.alert=async function(msg,type,go){
 /* ---------- tools + navigator ---------- */
 const H='https://blockwallstreethub.github.io/';
 const TOOLS=[
+ {id:'live',n:'Degen Desk Live',g:'Markets',d:'A live newscast screen: headlines, price, estimated liquidation zones and trade flow. Switch between BTC, ETH, SOL, HYPE, XRP and more.',page:'liveethbwsddp.html',nokey:1,kw:'live news tv newscast voice liquidation heatmap btc eth sol hype xrp'},
  {id:'charts',n:'Desk Charts',g:'Markets',d:'Premium log-scale charts for every coin vs USD or any coin vs any coin, with auto divergence and an AI Analyst.',page:'chart-bwsddp.html',nokey:1,kw:'chart charts tradingview technical analysis ta divergence rsi macd ema pair ratio ai analyst'},
  {id:'putspread',n:'Put Spread Calculator',g:'Build',d:'Payoff, break-even and max profit/loss for a long put spread.',page:'put-spread-bwsddp.html',nokey:1,kw:'put spread payoff calculator options hedge derive bear'},
  {id:'derivesim',n:'Derive Trade Simulator',g:'Build',d:'Model any Derive options or perp trade and see the outcome.',page:'derive-simulator-bwsddp.html',nokey:1,kw:'derive options simulator black scholes strategy straddle condor collar perp'},
@@ -2976,6 +2979,7 @@ var ITEMS=[
  {id:'port',n:'Portfolio Simulator',h:D+'#port',g:'Test',lv:'m',d:'Project your holdings forward under price moves you choose.',kw:'what if scenario projection'},
  {id:'hosted',n:'Savings Manager (full page)',h:D+'#hosted',g:'Protect',lv:'a',d:'The standalone Savings Liquidation Manager for advanced setups.',kw:'savings hosted standalone'}
 ];
+ITEMS.push({id:'live',n:'Degen Desk Live',h:'liveethbwsddp.html',g:'Watch',lv:'b',d:'Live newscast screen with price, estimated liquidation zones and trade flow for the top coins.',kw:'live news tv newscast voice liquidation heatmap'});
 ITEMS.push({id:'charts',n:'Desk Charts',h:'chart-bwsddp.html',g:'Watch',lv:'m',d:'Premium charts for every coin vs USD or vs any other coin (AVAX/ETH, ADA/LINK). Log scale, indicators, drawing tools, auto divergence and an AI Analyst.',kw:'chart charts tradingview technical analysis ta log divergence rsi macd ema pair avax eth ratio ai analyst'});
 ITEMS.push({id:'putspread',n:'Put Spread Calculator',h:'put-spread-bwsddp.html',g:'Test',lv:'m',d:'Payoff, break-even, max profit and max loss for a long put spread, such as the 72,500/65,000 BTC hedge.',kw:'put spread payoff calculator options hedge derive bear breakeven'});
 ITEMS.push({id:'derivesim',n:'Derive Trade Simulator',h:'derive-simulator-bwsddp.html',g:'Test',lv:'m',d:'Model any Derive options or perp trade: spreads, straddles, condors, collars. Payoff, scenarios, IV shift, probability of profit and heat map.',kw:'derive options simulator black scholes strategy straddle condor collar perp payoff iv'});

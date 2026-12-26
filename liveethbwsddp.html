@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<script>(function(){try{var a=JSON.parse(localStorage.getItem('dd_access')||'null');if(a&&a.exp&&a.tier!=='free'&&Date.now()<((a.exp.length>10&&a.exp.indexOf('T')>-1)?Date.parse(a.exp):Date.parse(a.exp+'T23:59:59-06:00')))return}catch(e){}document.documentElement.style.display='none';location.replace('index.html')})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Degen Desk Live | Ethereum Liquidation Watch</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Degen Desk Live — Ethereum Liquidation Watch">
+<meta property="og:description" content="Live ETH price, estimated liquidation zones, trade flow and 15-minute rounds. Education only.">
+<meta property="og:url" content="https://degendesk.blockwallstreet.biz/liveethbwsddp.html">
+<meta property="og:image" content="https://degendesk.blockwallstreet.biz/liveeth-og-bwsddp.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23000'/%3E%3Cpath d='M8 44L22 30l10 8 22-24' stroke='%23ff2b2b' stroke-width='7' fill='none'/%3E%3Ccircle cx='54' cy='14' r='7' fill='%23ff2b2b'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@500;700&family=DM+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--a:#ff2b2b;--g:#19e27a;--r:#ff4d4d;--line:#242428;--dim:#8c8c94}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:#eee;font:500 17px Barlow,Arial,sans-serif;overflow:hidden;width:100vw;height:100vh}
+#stage{width:1920px;height:1080px;position:absolute;transform-origin:0 0}
+.box{position:absolute;border:1px solid var(--line);border-radius:10px;background:#050506;overflow:hidden}
+h2{font:400 24px 'Bebas Neue',Impact,sans-serif;letter-spacing:1.5px;color:var(--a);padding:7px 12px 2px;display:flex;justify-content:space-between}
+h2 small{font:500 13px Barlow,sans-serif;color:var(--dim);letter-spacing:0;align-self:center}
+.mono,td{font-family:'DM Mono',Consolas,monospace}
+.up{color:var(--g)}.dn{color:var(--r)}
+header{position:absolute;left:12px;top:8px;width:1896px;height:72px;display:flex;align-items:center;gap:26px}
+header h1{font:400 32px/1 'Bebas Neue',Impact,sans-serif;color:var(--a);width:200px}
+#px{font:400 56px 'DM Mono',monospace}
+#chg{font-size:26px}
+#status{margin-left:auto;text-align:right;font-size:15px;color:var(--dim)}
+button{background:#000;color:var(--a);border:1px solid var(--a);border-radius:6px;padding:7px 13px;font:700 14px Barlow,sans-serif;cursor:pointer}
+#what{position:absolute;left:12px;top:84px;width:1896px;height:38px;border-block:1px solid var(--line);line-height:36px;font-size:19px}
+#coins{position:absolute;right:0;top:3px;display:flex;gap:6px;line-height:1}#coins button,#coins select{padding:6px 12px;font-size:14px}#coins button.on{background:var(--a);color:#000}
+select{background:#000;color:var(--a);border:1px solid var(--a);border-radius:6px;font:700 14px Barlow,sans-serif}
+#what b{background:var(--a);color:#000;padding:4px 10px;margin-right:12px}
+canvas{display:block}
+table{width:100%;border-collapse:collapse;font-size:15px}td{padding:2px 12px;white-space:nowrap}
+#odds{position:absolute;left:14px;top:46px;width:280px;background:#000d;border:1px solid var(--a);border-radius:8px;padding:10px 12px}
+#odds .row{display:flex;justify-content:space-between;font:400 26px 'DM Mono',monospace;margin-top:6px}
+#odds em{display:block;font-style:normal;font-size:13px;color:var(--dim)}
+.bar{height:14px;background:var(--r);border-radius:7px;overflow:hidden;margin:6px 12px}.bar i{display:block;height:100%;background:var(--g);width:50%}
+#tick{position:absolute;left:12px;top:1036px;width:1896px;height:36px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font:400 18px 'DM Mono',monospace}
+#mascot{position:absolute;left:10px;bottom:8px;width:150px}
+#say{position:absolute;left:170px;bottom:16px;max-width:620px;background:#000e;border:1px solid var(--a);border-radius:10px;padding:10px 14px;font-size:18px}
+</style></head><body>
+<div id="stage">
+<header><h1>DEGEN DESK<br><span id="h1c">ETH</span> LIVE</h1><div><div style="font-size:14px;color:var(--dim)" id="src">ETH-USD · Coinbase</div><div id="px">—</div></div><div id="chg" class="mono">—</div>
+<div class="mono" id="stats" style="font-size:16px;color:var(--dim)"></div>
+<div id="status">Block Wall Street · Education only, not financial advice<br><span id="feeds">Connecting…</span></div>
+<button id="color">COLOR</button><button id="voice">VOICE OFF</button></header>
+<div id="what"><b>WHAT IS THIS?</b>The bright bands are <strong>estimates</strong> of where leveraged traders could be forced out. These are not buy or sell signals.<div id="coins"></div></div>
+
+<div class="box" style="left:12px;top:130px;width:1080px;height:896px">
+<h2>Liquidation heatmap · estimated<small>1-minute candles · model assumes 10x, 25x, 50x, 100x leverage</small></h2>
+<canvas id="chart" width="1078" height="856"></canvas>
+<div id="odds"><strong>WHICH ZONE MIGHT PRICE TOUCH FIRST?</strong>
+<div class="row up"><span id="zu">—</span><span id="pu">—</span></div><em id="du"></em>
+<div class="row dn"><span id="zd">—</span><span id="pd">—</span></div><em id="dd"></em>
+<em>Simple estimate based on distance only.</em></div>
+<svg id="mascot" viewBox="0 0 150 190" aria-label="Desk mascot">
+<path d="M20 190C22 130 45 112 75 112s53 18 55 78Z" fill="#0d0d10" stroke="var(--a)" stroke-width="3"/>
+<path d="M60 120l15 45 15-45-15 8Z" fill="#fff"/><path d="M71 130h8l4 34-8 12-8-12Z" fill="var(--a)"/>
+<circle cx="75" cy="68" r="46" fill="#16161a" stroke="var(--a)" stroke-width="3"/>
+<path d="M34 56q41-18 82 0l-6 24q-35 12-70 0Z" fill="#000" stroke="var(--a)" stroke-width="2"/>
+<circle cx="57" cy="68" r="6" fill="var(--a)"/><circle cx="93" cy="68" r="6" fill="var(--a)"/>
+<text x="75" y="48" text-anchor="middle" font-size="22" font-weight="700" fill="var(--a)" id="face">ETH</text></svg>
+<div id="say">Desk is opening. Waiting for live prices.</div></div>
+
+<div class="box" style="left:1102px;top:130px;width:806px;height:330px"><h2>World flow<small>real trades · map locations are illustrative</small></h2><canvas id="map" width="804" height="290"></canvas></div>
+
+<div class="box" style="left:1102px;top:470px;width:400px;height:556px"><h2>15-minute round<small id="rec"></small></h2>
+<div style="display:flex;justify-content:space-between;padding:0 12px" class="mono"><span>Time left <b id="left">—</b></span><span>Started <b id="start">—</b></span></div>
+<canvas id="round" width="398" height="340"></canvas>
+<div style="font:400 40px 'Bebas Neue',Impact;padding:4px 12px;display:flex;justify-content:space-between"><span id="side">WAITING</span><span id="prob"></span></div>
+<div class="bar"><i id="pbar"></i></div><div style="padding:0 12px;font-size:13px;color:var(--dim)">Chance estimate from distance, time left and recent volatility.</div></div>
+
+<div class="box" style="left:1510px;top:470px;width:398px;height:326px"><h2>Trade flow<small>last 5 min</small></h2><div class="bar"><i id="fbar"></i></div><div id="ftxt" style="padding:0 12px 4px;font-size:14px"></div><table id="tape"></table></div>
+<div class="box" style="left:1510px;top:804px;width:398px;height:222px"><h2>Liquidations · real<small id="liqsrc">OKX ETH perpetual</small></h2><table id="liqs"><tr><td style="color:var(--dim)">Waiting for the next one…</td></tr></table></div>
+<div id="tick"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id),DEMO=location.search.includes('demo');
+const readSaved=()=>{try{return localStorage.getItem('dd_coin')}catch(e){return null}};
+let coin=((location.search.match(/[?&]coin=([A-Za-z0-9]+)/)||[])[1]||readSaved()||'ETH').toUpperCase(),epoch=0,sockets=[],ctVal=.1,primary='Coinbase';
+let LIST=[['BTC','Bitcoin',.01,true],['ETH','Ethereum',.1,true],['SOL','Solana',1,true],['XRP','XRP',100,true],['HYPE','Hyperliquid',.1,true]];
+const info=()=>LIST.find(c=>c[0]===coin)||LIST[1];
+const dec=p=>p>=1000?1:p>=100?2:p>=1?4:p>=.01?5:8,fp=p=>fmt(p,dec(p));
+const fmt=(n,d=1)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const clock=t=>new Date(t).toLocaleTimeString('en-US',{hour12:false});
+let price=0,open24=0,candles=[],trades=[],liqs=[],dots=[],coins={},zones={up:null,dn:null},accent='#ff2b2b',voiceOn=false,lastMsg=0;
+const store={get(k,d){try{return JSON.parse(localStorage.getItem((DEMO?'demo_':'')+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem((DEMO?'demo_':'')+k,JSON.stringify(v))}catch(e){}}};
+let round=null,record={a:0,b:0};
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);$('stage').style.transform=`scale(${s})`;$('stage').style.left=(innerWidth-1920*s)/2+'px'}
+addEventListener('resize',fit);fit();
+const colors=['#ff2b2b','#3aa0ff','#ffffff'];let ci=store.get('ddeth_color',0);
+function paint(){accent=colors[ci];document.documentElement.style.setProperty('--a',accent)}paint();
+$('color').onclick=()=>{ci=(ci+1)%3;store.set('ddeth_color',ci);paint()};
+$('voice').onclick=()=>{voiceOn=!voiceOn;$('voice').textContent=voiceOn?'VOICE ON':'VOICE OFF';gen++;if('speechSynthesis'in window)speechSynthesis.cancel();busy=false;player.pause();clip=false;if(voiceOn)broadcast()};
+
+function addTrade(ex,p,size,side,t){if(!(p>0))return;lastMsg=Date.now();
+ if(ex===primary){price=p;const m=Math.floor(t/60000)*60000,c=candles[candles.length-1];
+  if(!c||m>c.t)candles.push({t:m,o:p,h:p,l:p,c:p,v:size});else{c.h=Math.max(c.h,p);c.l=Math.min(c.l,p);c.c=p;c.v+=size}
+  if(candles.length>240)candles.shift()}
+ trades.push({ex,p,size,side,t});const cut=Date.now()-300000;while(trades.length&&(trades[0].t<cut||trades.length>8000))trades.shift();
+ const city={Coinbase:[37.8,-122.4],Kraken:[40.7,-74],OKX:[22.3,114.2]}[ex];
+ if(dots.length<140)dots.push({lat:city[0]+(Math.random()-.5)*16,lon:city[1]+(Math.random()-.5)*26,side,r:2+Math.min(14,Math.sqrt(size*p/40000)*9),born:Date.now()})}
+function addLiq(side,p,usd,t){liqs.unshift({side,p,usd,t});liqs=liqs.slice(0,6);
+ $('liqs').innerHTML=liqs.map(l=>`<tr><td>${clock(l.t)}</td><td class="${l.side==='long'?'dn':'up'}">${l.side.toUpperCase()}</td><td>$${usd2(l.usd)}</td><td>${fp(l.p)}</td></tr>`).join('')}
+const usd2=n=>n>=1e6?fmt(n/1e6,2)+'M':n>=1e3?fmt(n/1e3,1)+'K':fmt(n,0);
+const live={};
+function socket(name,url,subs,onmsg,ping){const mine=epoch,ws=new WebSocket(url);let timer;sockets.push(ws);
+ ws.onopen=()=>{if(mine!==epoch)return ws.close();live[name]=1;subs.forEach(s=>ws.send(JSON.stringify(s)));if(ping)timer=setInterval(()=>ws.send(ping),20000)};
+ ws.onmessage=e=>{if(mine!==epoch)return;try{onmsg(JSON.parse(e.data))}catch(x){}};
+ ws.onclose=()=>{clearInterval(timer);if(mine!==epoch)return;live[name]=0;setTimeout(()=>{if(mine===epoch)socket(name,url,subs,onmsg,ping)},3000)}}
+const BASE=['BTC','ETH','SOL','XRP','DOGE','ADA','LINK','AVAX','LTC'];
+let SYM=BASE.filter(x=>x!==coin);
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw 0;return r.json()}
+async function history(){const mine=epoch;try{let old;
+  if(primary==='Coinbase'){const d=await getJSON(`https://api.exchange.coinbase.com/products/${coin}-USD/candles?granularity=60`);
+   old=d.slice(0,240).reverse().map(x=>({t:x[0]*1000,l:x[1],h:x[2],o:x[3],c:x[4],v:x[5]}))}
+  else{const d=await getJSON(`https://www.okx.com/api/v5/market/candles?instId=${coin}-USDT-SWAP&bar=1m&limit=240`);
+   old=d.data.reverse().map(x=>({t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[6]}))}
+  if(mine!==epoch)return;
+  candles=old.filter(o=>!candles.length||o.t<candles[0].t).concat(candles).slice(-240);if(!price&&candles.length)price=candles.at(-1).c}catch(e){if(mine===epoch)setTimeout(history,5000)}}
+let oi='';
+async function extras(){const mine=epoch;let o='';try{const d=await getJSON(`https://www.okx.com/api/v5/public/open-interest?instType=SWAP&instId=${coin}-USDT-SWAP`);o='OKX open interest $'+usd2(+d.data[0].oiUsd)}catch(e){}
+ if(primary==='OKX')try{const t=(await getJSON(`https://www.okx.com/api/v5/market/ticker?instId=${coin}-USDT-SWAP`)).data[0];if(mine===epoch)open24=+t.open24h}catch(e){}
+ if(mine!==epoch)return;oi=o;
+ try{const f=(await getJSON('https://api.alternative.me/fng/')).data[0];$('stats').innerHTML=`Fear &amp; Greed ${+f.value} ${f.value_classification.replace(/[<>&]/g,'')}<br>${oi}`}catch(e){$('stats').textContent=oi}}
+function start(){history();extras();const C=coin,cbList=[...SYM,...(primary==='Coinbase'?[C]:[])].map(x=>x+'-USD');
+ const channels=[{type:'subscribe',product_ids:cbList,channels:['ticker']}];
+ if(primary==='Coinbase')channels.push({type:'subscribe',product_ids:[C+'-USD'],channels:['matches']});
+ socket('Coinbase','wss://ws-feed.exchange.coinbase.com',channels,m=>{
+  if(m.type==='ticker'){const x=m.product_id.split('-')[0];if(x===C)open24=+m.open_24h;else coins[x]={p:+m.price,c:(m.price/m.open_24h-1)*100}}
+  if(m.type==='match')addTrade('Coinbase',+m.price,+m.size,m.side==='sell'?'buy':'sell',Date.parse(m.time))});
+ socket('Kraken','wss://ws.kraken.com/v2',[{method:'subscribe',params:{channel:'trade',symbol:[C+'/USD'],snapshot:false}}],m=>{
+  if(m.channel==='trade')m.data.forEach(d=>addTrade('Kraken',d.price,d.qty,d.side,Date.parse(d.timestamp)))});
+ const tradeId=C+(primary==='OKX'?'-USDT-SWAP':'-USDT'),unit=primary==='OKX'?ctVal:1;
+ socket('OKX','wss://ws.okx.com:8443/ws/v5/public',[{op:'subscribe',args:[{channel:'trades',instId:tradeId},{channel:'liquidation-orders',instType:'SWAP'}]}],m=>{
+  if(!m.data)return;
+  if(m.arg.channel==='trades')m.data.forEach(d=>addTrade('OKX',+d.px,+d.sz*unit,d.side,+d.ts));
+  else m.data.filter(d=>d.instId===C+'-USDT-SWAP').forEach(d=>d.details.forEach(x=>addLiq(x.posSide,+x.bkPx,+x.sz*ctVal*+x.bkPx,+x.ts)))},'ping')}
+function labels(){const c=info();ctVal=c[2];primary=c[3]?'Coinbase':'OKX';
+ $('h1c').textContent=coin;$('face').textContent=coin.slice(0,4);$('src').textContent=c[1]+' · '+(c[3]?coin+'-USD · Coinbase':coin+'-USDT · OKX');
+ $('liqsrc').textContent='OKX '+coin+' perpetual';document.title='Degen Desk Live | '+c[1]+' Liquidation Watch'}
+function reset(){price=0;open24=0;candles=[];trades=[];liqs=[];dots=[];zones={up:null,dn:null};oi='';
+ round=store.get('dd_round_'+coin,null);record=store.get('dd_record_'+coin,{a:0,b:0});SYM=BASE.filter(x=>x!==coin);
+ $('liqs').innerHTML='<tr><td style="color:var(--dim)">Waiting for the next one…</td></tr>';
+ ['px','chg','stats','zu','zd','pu','pd','left','start','prob'].forEach(i=>$(i).textContent='—');$('du').textContent=$('dd').textContent=$('rec').textContent='';$('side').textContent='WAITING';
+ ['chart','round'].forEach(i=>{const[g,W,H]=setup(i);g.clearRect(0,0,W,H)})}
+function pick(x){if(x===coin||DEMO)return;coin=x;try{localStorage.setItem('dd_coin',x)}catch(e){}
+ epoch++;sockets.forEach(w=>w.close());sockets=[];for(const k in live)delete live[k];labels();reset();start();picker()}
+function picker(){const box=$('coins');box.textContent='';
+ ['BTC','ETH','SOL','HYPE','XRP'].forEach(x=>{const b=document.createElement('button');b.textContent=x;if(x===coin)b.className='on';b.onclick=()=>pick(x);box.appendChild(b)});
+ const sel=document.createElement('select');sel.setAttribute('aria-label','All coins');sel.add(new Option(`ALL ${LIST.length} COINS`,''));
+ LIST.forEach(c=>sel.add(new Option(`${c[0]} · ${c[1]}`,c[0])));sel.value='';sel.onchange=()=>{if(sel.value)pick(sel.value)};box.appendChild(sel);if(window===top){const a=document.createElement('a');a.href='deskbwsddp.html';a.textContent='← DESK';a.style.cssText='color:var(--a);border:1px solid var(--a);border-radius:6px;padding:6px 12px;font:700 14px Barlow,sans-serif;text-decoration:none';box.appendChild(a)}}
+// Top coins by market value that have live data on OKX or Coinbase
+async function loadList(){const stable=/^(USDT|USDC|USDS|DAI|USDE|USD1|PYUSD|FDUSD|USDG|TUSD|RLUSD|USDD|BUIDL|USYC|USDY|USDTB|USDF|USD0|GHO|EURC|WBTC|STETH|WSTETH|WETH|WEETH|CBBTC|WBETH|RETH|USDAI|BFUSD|SUSDE|SUSDS)$/;
+ try{const[cg,okx,cb]=await Promise.all([getJSON('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=150&page=1'),
+   getJSON('https://www.okx.com/api/v5/public/instruments?instType=SWAP'),getJSON('https://api.exchange.coinbase.com/products')]);
+  const O={};okx.data.forEach(i=>{if(i.instId.endsWith('-USDT-SWAP'))O[i.instId.split('-')[0]]=+i.ctVal});
+  const C=new Set(cb.filter(p=>p.quote_currency==='USD'&&p.status==='online').map(p=>p.base_currency)),seen=new Set(),out=[];
+  cg.forEach(c=>{const x=c.symbol.toUpperCase();if(!stable.test(x)&&!seen.has(x)&&(O[x]||C.has(x))){seen.add(x);out.push([x,c.name,O[x]||1,C.has(x)])}});
+  if(out.length>20){LIST=out.slice(0,100);store.set('dd_list',LIST)}}catch(e){LIST=store.get('dd_list',LIST)}}
+async function boot(){LIST=store.get('dd_list',LIST);picker();await loadList();
+ if(!LIST.some(c=>c[0]===coin))coin='ETH';labels();reset();picker();start()}
+setInterval(()=>{if(!DEMO)extras()},120000);
+function demo(){let p=3000;const now=Date.now();for(let i=240;i>0;i--){const o=p;p+=(Math.random()-.5)*5;candles.push({t:Math.floor(now/60000)*60000-i*60000,o,c:p,h:Math.max(o,p)+Math.random()*2,l:Math.min(o,p)-Math.random()*2,v:100+Math.random()*600})}
+ price=p;open24=2970;SYM.forEach((s,i)=>coins[s]={p:10+i*7,c:Math.random()*4-2});
+ setInterval(()=>addTrade(['Coinbase','Kraken','OKX'][Math.random()*3|0],price+(Math.random()-.5)*.8,Math.random()**3*20,Math.random()<.55?'buy':'sell',Date.now()),120);
+ addLiq('long',p-4,42000,now-60000);addLiq('short',p+3,18500,now-20000)}
+
+function setup(id){const c=$(id);return[c.getContext('2d'),c.width,c.height]}
+function drawChart(){const[g,W,H]=setup('chart');g.clearRect(0,0,W,H);if(candles.length<2)return;
+ const R=100,pw=W-R,n=candles.length;
+ let lo=Math.min(...candles.map(c=>c.l)),hi=Math.max(...candles.map(c=>c.h));const pad=(hi-lo)*.35+price*.002;lo-=pad;hi+=pad;
+ const y=p=>H-20-(p-lo)/(hi-lo)*(H-40),x=i=>i/240*(pw-20)+(240-n)/240*(pw-20),step=(hi-lo)/110,bins={};
+ candles.forEach((c,i)=>[10,25,50,100].forEach(L=>[-1,1].forEach(d=>{const lv=c.c*(1+d/L);if(lv<lo||lv>hi)return;
+   let end=n;for(let j=i+1;j<n;j++)if(d>0?candles[j].h>=lv:candles[j].l<=lv){end=j;break}
+   if(end<n)return;const k=Math.floor((lv-lo)/step),b=bins[k]||(bins[k]={v:0,i,p:lo+(k+.5)*step});b.v+=c.v;b.i=Math.min(b.i,i)})));
+ const list=Object.values(bins),max=Math.max(1,...list.map(b=>b.v));
+ list.forEach(b=>{const s=b.v/max;g.fillStyle=`hsla(${280-s*230},90%,${25+s*35}%,${.18+s*.72})`;g.fillRect(x(b.i),y(b.p+step/2),pw-x(b.i),Math.max(3,y(b.p-step/2)-y(b.p+step/2)))});
+ candles.forEach((c,i)=>{g.strokeStyle=g.fillStyle=c.c>=c.o?'#19e27a':'#ff4d4d';g.beginPath();g.moveTo(x(i)+2,y(c.h));g.lineTo(x(i)+2,y(c.l));g.stroke();g.fillRect(x(i),Math.min(y(c.o),y(c.c)),3,Math.max(1,Math.abs(y(c.o)-y(c.c))))});
+ g.font='14px DM Mono,monospace';g.fillStyle='#8c8c94';for(let k=0;k<=8;k++){const p=lo+(hi-lo)*k/8;g.fillText(fp(p),pw+10,y(p)+5)}
+ g.strokeStyle=accent;g.setLineDash([6,5]);g.beginPath();g.moveTo(0,y(price));g.lineTo(pw,y(price));g.stroke();g.setLineDash([]);
+ g.fillStyle=accent;g.fillRect(pw,y(price)-12,R,24);g.fillStyle='#000';g.fillText(fp(price),pw+10,y(price)+5);
+ const best=a=>a.sort((p,q)=>q.v-p.v)[0];
+ zones.up=best(list.filter(b=>b.p>price*1.001))?.p??null;zones.dn=best(list.filter(b=>b.p<price*.999))?.p??null;
+ const u=zones.up,d=zones.dn,pu=u&&d?Math.round((price-d)/(u-d)*100):null;
+ $('zu').textContent=u?'▲ '+fp(u):'—';$('zd').textContent=d?'▼ '+fp(d):'—';
+ $('pu').textContent=pu===null?'—':pu+'%';$('pd').textContent=pu===null?'—':100-pu+'%';
+ $('du').textContent=u?`${fmt((u/price-1)*100,2)}% away · shorts forced out`:'';$('dd').textContent=d?`${fmt((1-d/price)*100,2)}% away · longs forced out`:''}
+const LAND=[[[70,-165],[72,-80],[50,-55],[30,-80],[18,-95],[8,-80],[30,-115],[60,-140]],[[12,-72],[-5,-35],[-35,-55],[-55,-70],[-5,-80]],[[36,-8],[60,5],[70,30],[72,140],[60,170],[35,140],[22,115],[8,105],[22,90],[8,78],[25,60],[12,45],[30,33],[40,28]],[[35,-5],[32,32],[10,50],[-35,20],[5,8],[15,-17]],[[-12,132],[-25,153],[-38,145],[-33,116]]];
+function inside(la,lo){return LAND.some(P=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[d,e]=P[j];if((a>la)!==(d>la)&&lo<(e-b)*(la-a)/(d-a)+b)c=!c}return c})}
+const land=[];for(let la=72;la>=-55;la-=4)for(let lo=-168;lo<=176;lo+=4)if(inside(la,lo))land.push([la,lo]);
+function drawMap(){const[g,W,H]=setup('map');g.clearRect(0,0,W,H);const X=l=>(l+180)/360*W,Y=l=>(80-l)/140*H;
+ g.fillStyle='#34343c';land.forEach(([a,o])=>g.fillRect(X(o),Y(a),3,3));
+ const now=Date.now();dots=dots.filter(d=>now-d.born<2500);
+ dots.forEach(d=>{const a=1-(now-d.born)/2500;g.globalAlpha=a;g.fillStyle=d.side==='buy'?'#19e27a':'#ff4d4d';g.beginPath();g.arc(X(d.lon),Y(d.lat),d.r*(1.4-a*.4),0,7);g.fill()});g.globalAlpha=1;
+ g.fillStyle='#8c8c94';g.font='13px DM Mono,monospace';g.fillText('green = buy   red = sell',12,H-10)}
+function phi(z){const t=1/(1+.2316419*Math.abs(z)),q=.3989423*Math.exp(-z*z/2)*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-q:q}
+function drawRound(){if(!price)return;const now=Date.now(),s=Math.floor(now/900000)*900000;
+ if(!round||round.s!==s){if(round&&s-round.s===900000&&round.full&&now-round.seen<30000){record[round.last>=round.p?'a':'b']++;store.set('dd_record_'+coin,record)}
+  const rolled=!!round&&s-round.s===900000&&now-round.seen<30000;round={s,p:price,pts:[],full:rolled}}
+ const first=candles.find(c=>c.t===s);if(first){round.p=first.o;round.full=true}
+ round.last=price;round.seen=now;if(!round.pts.length||now-round.pts.at(-1)[0]>3000){round.pts.push([now,price]);store.set('dd_round_'+coin,round)}
+ const left=(s+900000-now)/1000,ch=candles.slice(-60),sig=Math.sqrt(ch.reduce((a,c,i)=>a+(i?(c.c-ch[i-1].c)**2:0),0)/Math.max(1,ch.length-1))||price*.0004;
+ const up=Math.min(99,Math.max(1,Math.round(phi((price-round.p)/(sig*Math.sqrt(Math.max(left,5)/60)))*100))),above=price>=round.p;
+ $('left').textContent=`${left/60|0}:${String(left%60|0).padStart(2,'0')}`;$('start').textContent=fp(round.p);
+ $('side').textContent=above?'ENDS ABOVE?':'ENDS BELOW?';$('side').className=above?'up':'dn';$('prob').textContent=(above?up:100-up)+'%';$('pbar').style.width=up+'%';
+ $('rec').textContent=`this screen: ${record.a} above · ${record.b} below`;
+ const[g,W,H]=setup('round');g.clearRect(0,0,W,H);const v=round.pts.map(p=>p[1]).concat(round.p),lo=Math.min(...v)-sig,hi=Math.max(...v)+sig,y=p=>H-(p-lo)/(hi-lo)*H;
+ g.strokeStyle='#e8b923';g.setLineDash([5,5]);g.beginPath();g.moveTo(0,y(round.p));g.lineTo(W,y(round.p));g.stroke();g.setLineDash([]);
+ g.strokeStyle=above?'#19e27a':'#ff4d4d';g.lineWidth=3;g.beginPath();round.pts.concat([[now,price]]).forEach(([t,p],i)=>{const x=(t-s)/900000*W;i?g.lineTo(x,y(p)):g.moveTo(x,y(p))});g.stroke();g.lineWidth=1}
+function panels(){if(price){$('px').textContent=fp(price);if(open24){const c=(price/open24-1)*100;$('chg').textContent=(c>=0?'+':'')+fmt(c,2)+'% 24h';$('chg').className='mono '+(c>=0?'up':'dn')}}
+ let b=0,s=0;trades.forEach(t=>t.side==='buy'?b+=t.size:s+=t.size);const pct=b+s?Math.round(b/(b+s)*100):50;
+ $('fbar').style.width=pct+'%';$('ftxt').textContent=`Buys ${pct}% (${fmt(b,2)} ${coin}) · Sells ${100-pct}% (${fmt(s,2)} ${coin})`;
+ $('tape').innerHTML=trades.slice(-9).reverse().map(t=>`<tr class="${t.side==='buy'?'up':'dn'}"><td>${clock(t.t)}</td><td>${fp(t.p)}</td><td>${fmt(t.size,4)}</td><td>${t.ex}</td></tr>`).join('');
+ $('tick').innerHTML=SYM.filter(k=>coins[k]).map(k=>`<span>${k} ${fmt(coins[k].p,coins[k].p<2?4:2)} <span class="${coins[k].c>=0?'up':'dn'}">${coins[k].c>=0?'+':''}${fmt(coins[k].c,2)}%</span></span>`).join('');
+ const on=['Coinbase','Kraken','OKX'].filter(n=>live[n]);
+ $('feeds').textContent=DEMO?'SIMULATED DEMO DATA · NOT LIVE':Date.now()-lastMsg>20000?'● Waiting for data…':'● Live: '+on.join(', ')}
+// Newscast: reads headlines back to back, with a price update after every third story
+const FEEDS=[['CoinDesk','https://www.coindesk.com/arc/outboundfeeds/rss/'],['Cointelegraph','https://cointelegraph.com/rss'],['Decrypt','https://decrypt.co/feed'],['The Block','https://www.theblock.co/rss.xml']];
+let news=[],ni=0,count=0,busy=false,gen=0,current=null;
+const plain=h=>new DOMParser().parseFromString(String(h),'text/html').body.textContent.trim();
+async function loadNews(){const all=[];
+ await Promise.all(FEEDS.map(async([src,url])=>{try{const d=await getJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(url));
+  if(d.status==='ok')d.items.forEach(i=>all.push({src,title:plain(i.title),t:Date.parse(i.pubDate.replace(' ','T')+'Z')||0}))}catch(e){}}));
+ if(!all.length){setTimeout(loadNews,60000);return}
+ const fresh=all.filter(x=>x.title&&Date.now()-x.t<172800000).sort((a,b)=>b.t-a.t).slice(0,30);
+ if(!fresh.length)return;
+ const top=news.length?news[0].title:'';news=fresh;if(news[0].title!==top)ni=0}
+function priceReport(){if(!price)return'';const u=zones.up,d=zones.dn,n=x=>x>=100?Math.round(x).toLocaleString('en-US'):x.toLocaleString('en-US',{maximumSignificantDigits:4});
+ let t=`Market check. ${info()[1]} is at ${n(price)} dollars`;
+ if(open24){const c=(price/open24-1)*100;t+=`, ${c>=0?'up':'down'} ${Math.abs(c).toFixed(1)} percent in 24 hours`}
+ t+='.';if(u&&d)t+=` The nearest heavy zones I estimate are ${n(u)} above and ${n(d)} below.`;
+ return t+' This is education, not financial advice.'}
+function nextItem(){count++;
+ if(news.length&&count%4){const x=news[ni%news.length];ni++;return{show:`${x.src}: ${x.title}`,say:`From ${x.src}. ${x.title}`}}
+ const t=priceReport();return t?{show:t,say:t}:null}
+function show(t){$('say').textContent=t}
+// Host-voice newscast (an AI copy of the host's voice), rebuilt by a GitHub job; computer voice is the backup
+const AUDIO='https://raw.githubusercontent.com/blockwallstreethub/ETHLIVE-DESK/audio/';
+const player=new Audio();let clip=false,loading=false;
+async function broadcast(){if(!voiceOn||loading)return;loading=true;const mine=gen;
+ try{const meta=await getJSON(AUDIO+'newscast.json?t='+Date.now());if(Date.now()/1000-meta.made>7200)throw 0;
+  const r=await fetch(AUDIO+'newscast.mp3?t='+meta.made);if(!r.ok)throw 0;
+  const blob=new Blob([await r.arrayBuffer()],{type:'audio/mpeg'});
+  if(mine===gen&&voiceOn){URL.revokeObjectURL(player.src);player.src=URL.createObjectURL(blob);clip=true;await player.play()}}
+ catch(e){if(mine===gen){clip=false;speakNext()}}
+ finally{loading=false;if(mine!==gen&&voiceOn)broadcast()}}
+player.onended=()=>{clip=false;broadcast()};
+function speakNext(){if(!voiceOn||busy||clip||!('speechSynthesis'in window))return;const item=nextItem();if(!item)return;
+ busy=true;const mine=gen,u=new SpeechSynthesisUtterance(item.say);current=u;show(item.show);
+ u.onend=u.onerror=()=>{if(mine!==gen)return;busy=false;setTimeout(speakNext,900)};
+ speechSynthesis.speak(u)}
+// Restarts the broadcast if the browser stalls, and rotates on-screen headlines while voice is off
+setInterval(()=>{if(!voiceOn||loading||clip)return;if(busy&&!speechSynthesis.speaking&&!speechSynthesis.pending)busy=false;speakNext()},3000);
+setInterval(()=>{if(voiceOn&&!clip)return;const x=nextItem();if(x)show(x.show)},9000);
+loadNews();setInterval(loadNews,300000);
+setInterval(()=>{if(voiceOn&&!clip){gen++;speechSynthesis.cancel();busy=false;broadcast()}},600000);
+DEMO?(picker(),demo()):boot();
+setInterval(()=>{panels();drawRound()},500);setInterval(drawMap,100);setInterval(drawChart,1000);
+</script></body></html>
