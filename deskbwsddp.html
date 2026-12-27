@@ -674,6 +674,7 @@ const TOOLS=[
  {id:'bt',n:'EMA Backtester',g:'Markets',d:'Buy and sell signal strength gauge plus backtests on the 20, 50, 100 or 200 EMA for any ticker or contract address, 1 hour to monthly. It also has a Rule Matrix that tests every EMA on daily, weekly and monthly candles back up to 15 years, a Strategy Maker for the next 90 to 365 days, and an AI helper.',url:'srcdoc',doc:'backtest',nokey:1,kw:'rule matrix strategy maker 15 years future simulation backtest backtester ema 20 50 100 200 signal strength gauge fear greed buy sell strong weak crossover contract address ticker tradingview timeframe returns'},
  {id:'cinema',n:'Degen Cinema',g:'Intel',d:'Movies, shows and podcasts in a movie-theater setting.',page:'cinemabwsddp.html',nokey:1,kw:'cinema movies movie shows podcasts videos youtube watch theater film documentary'},
  {id:'whale',n:'Whale Scanner & Tracker',g:'Markets',d:'Spot single buys of $1,000+ in alt coins, tap a wallet to follow it, and look up who made the biggest buys of any coin.',page:'whalebwsddp.html',nokey:1,kw:'whale whales scanner tracker wallet big buys large orders smart money top buyers contract ticker'},
+ {id:'walls',n:'Order Book Walls',g:'Markets',d:'Buy and sell walls combined across the major exchanges.',page:'orderwallsbwsddp.html',nokey:1,kw:'order book walls depth liquidity exchanges'},
  {id:'coins',n:'Coin Tracker',g:'Alerts',d:'Paste a contract address or ticker to watch a coin. Alerts at a price you choose or a 10% to 50%+ move.',page:'cointrackbwsddp.html',nokey:1,kw:'coin tracker watchlist price alert target percent move contract ticker notify'},
  {id:'lpsim',n:'LP Pool Simulator',g:'Markets',d:'A year-long LP model for Uniswap, PancakeSwap and Aerodrome: claim fees vs compound them.',page:'lpsimbwsddp.html',nokey:1,kw:'lp pool simulator claim compound fees uniswap pancakeswap aerodrome range rebalance'},
  {id:'btcfx',n:'BTC vs The World',g:'Markets',d:'What one Bitcoin is worth in 45 world currencies, live, with daily history back to 2014. Compare growth, price, or how many sats each currency buys.',url:'ext',ext:'btcworldcurrenciesbwsddp.html',nokey:1,kw:'btc bitcoin world currencies fx forex dollar euro yen cedi naira exchange rate history 2014 compare purchasing power sats debasement'},
@@ -684,7 +685,7 @@ const TOOLS=[
  {id:'hosted',n:'Manager (hosted copy)',g:'Build',d:'The standalone Savings Liquidation Manager page.',url:'srcdoc',doc:'savings',kw:'savings manager hosted standalone'}
 ];
 const byId={}; let kc=0; TOOLS.forEach(t=>{byId[t.id]=t; if(!t.nokey&&kc<10){ t.k=String((kc+1)%10); kc++; }});
-const NAVIC={desk:'🏠',risk:'🛡️',port:'📊',pegs:'⚓',ind:'🔔',trend:'🔥',heat:'🗺️',sig:'📡',bt:'🧪',news:'📰',wealth:'🌱',biz:'🏪',cinema:'🎬',whale:'🐋',coins:'🪙',lpsim:'🧮',hosted:'💾'};
+const NAVIC={walls:'🧱',desk:'🏠',risk:'🛡️',port:'📊',pegs:'⚓',ind:'🔔',trend:'🔥',heat:'🗺️',sig:'📡',bt:'🧪',news:'📰',wealth:'🌱',biz:'🏪',cinema:'🎬',whale:'🐋',coins:'🪙',lpsim:'🧮',hosted:'💾'};
 function buildNav(){
   let h='',g='';
   TOOLS.forEach(t=>{
@@ -2953,7 +2954,7 @@ html.bws-anim{transition:padding-left .2s ease}
 'use strict';
 var D='deskbwsddp.html',C='coursebwsddp.html',P='portfoliobwsddp.html',L='lpscoutbwsddp.html',LM='lpmanagerbwsddp.html',WH='whalebwsddp.html',CT='cointrackbwsddp.html',LS='lpsimbwsddp.html',M='moonbwsddp.html',A='accountbwsddp.html';
 var ITEMS=[
- {id:'course',n:'Course',h:C,g:'Learn',lv:'b',d:'23 short lessons that teach every tool in plain English. The best first stop.',kw:'learn lessons teach tutorial start beginner class'},
+ {id:'course',n:'Course',h:C,g:'Learn',lv:'b',d:'Short lessons that teach every tool in plain English. The best first stop.',kw:'learn lessons teach tutorial start beginner class'},
  {id:'desk',n:'Overview',h:D+'#desk',g:'Watch',lv:'b',d:'Prices, your alerts, positions, pegs and news on one screen.',kw:'home dashboard summary today prices market'},
  {id:'cinema',n:'Degen Cinema',h:'cinemabwsddp.html',g:'Watch',lv:'b',d:'Movies, shows and podcasts to watch right inside the Desk, in a movie-theater setting.',kw:'cinema movies movie shows podcasts videos youtube watch theater film documentary'},
  {id:'news',n:'News',h:D+'#news',g:'Watch',lv:'b',d:'Headlines that could move prices, scored by how big they might be.',kw:'headlines fed cpi hack listing sec'},
@@ -2988,6 +2989,7 @@ if(PCOK)ITEMS.push({id:'peercash',n:'Peer Cash',h:'peercashbwsddp.html',g:'Track
 if(PCOK)ITEMS.push({id:'scalp',n:'Scalp Scanner',h:'scalpbwsddp.html',g:'Watch',lv:'m',d:'Paid members: possible scalp setups on the 1h, 4h and daily charts from volume, volatility, RSI, MACD and the 5 and 21 EMA, with entry, stop and targets.',kw:'scalp scalping scanner indicator signals entry stop target rsi macd ema volume volatility atr 1h 4h daily'});
 if(PCOK)ITEMS.push({id:'callouts',n:'Call-Outs',h:'calloutsbwsddp.html',g:'Watch',lv:'m',d:'Paid members: possible buys sorted into scalp, swing and long-term holds, using chart signals, whale buys, market momentum and safety filters, plus buy-only BTC and ETH option ideas from Derive.',kw:'call out callout callouts signals buys whale swing long term hold scalp options calls puts derive btc eth safety rug'});
 ITEMS.push({id:'btcfx',n:'BTC vs The World',h:D+'#btcfx',g:'Test',lv:'b',d:'What one Bitcoin is worth in 45 world currencies, live, with daily history back to 2014. Compare growth, price, or how many sats each currency buys.',kw:'btc bitcoin world currencies fx dollar euro yen peso naira cedi sats price compare'});
+ITEMS.push({id:'walls',n:'Order Book Walls',h:'orderwallsbwsddp.html',g:'Watch',lv:'m',d:'Resting buy and sell walls added together across the major exchanges, for the top 100 coins or any ticker.',kw:'order book walls buy wall sell wall depth liquidity orderbook exchanges binance coinbase okx'});
 ITEMS.push({id:'cosmos',n:'Crypto Cosmos',h:'cosmosbwsddp.html',g:'Watch',lv:'b',d:'A live solar system of crypto: planets (over $1B), dwarf planets ($100M to $1B), asteroids ($50M to $100M) and comets (under $50M), sized by market cap and colored by 1H, 4H, 24H or weekly change.',kw:'cosmos planets bubbles heatmap market cap map visual 1h 4h 24h weekly dwarf asteroid comet'});
 var GOALS=[
  {i:'🌱',q:'I am new. Where do I start?',w:'Take the course first. It is short and every lesson ends with something to try. Then look at the Overview.',to:['course','desk']},
@@ -3075,8 +3077,8 @@ function close(){ov.classList.remove('on');document.documentElement.style.overfl
 var HOME={h:D+'#desk',n:'Home'};
 var ORDER=['Learn','Watch','Track','Find','Protect','Test','Business','Account'];
 var BARLBL={Learn:'Course'};
-var SEQ=['course','news','charts','cinema','cosmos','scalp','callouts','pf','coins','whale','peercash','trend','heat','sig','lp','rh','risk','lpm','ind','pegs','hosted','bt','port','lpsim','putspread','derivesim','wealth','housing','btcfx','moon','biz','acct'];
-var ICON={desk:'🏠',course:'🎓',news:'📰',charts:'📈',cinema:'🎬',cosmos:'🪐',scalp:'⚡',callouts:'📣',pf:'💼',coins:'🪙',whale:'🐋',peercash:'💸',trend:'🔥',heat:'🗺️',sig:'📡',lp:'💧',rh:'🏛️',risk:'🛡️',lpm:'🎯',ind:'🔔',pegs:'⚓',hosted:'💾',bt:'🧪',port:'📊',lpsim:'🧮',putspread:'⚖️',derivesim:'🎛️',wealth:'🌱',housing:'🏘️',btcfx:'🌍',moon:'🌙',biz:'🏪',acct:'👤'};
+var SEQ=['course','news','charts','walls','cinema','cosmos','scalp','callouts','pf','coins','whale','peercash','trend','heat','sig','lp','rh','risk','lpm','ind','pegs','hosted','bt','port','lpsim','putspread','derivesim','wealth','housing','btcfx','moon','biz','acct'];
+var ICON={walls:'🧱',desk:'🏠',course:'🎓',news:'📰',charts:'📈',cinema:'🎬',cosmos:'🪐',scalp:'⚡',callouts:'📣',pf:'💼',coins:'🪙',whale:'🐋',peercash:'💸',trend:'🔥',heat:'🗺️',sig:'📡',lp:'💧',rh:'🏛️',risk:'🛡️',lpm:'🎯',ind:'🔔',pegs:'⚓',hosted:'💾',bt:'🧪',port:'📊',lpsim:'🧮',putspread:'⚖️',derivesim:'🎛️',wealth:'🌱',housing:'🏘️',btcfx:'🌍',moon:'🌙',biz:'🏪',acct:'👤'};
 var house='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>';
 var burger='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
 var side,bk,panel,bar,tog,PB=null,SB=false,lastWide=null,lastHash=null;

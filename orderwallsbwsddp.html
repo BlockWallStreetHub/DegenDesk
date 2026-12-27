@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){try{var a=JSON.parse(localStorage.getItem('dd_access')||'null');if(a&&a.exp&&Date.now()<((a.exp.length>10&&a.exp.indexOf('T')>-1)?Date.parse(a.exp):Date.parse(a.exp+'T23:59:59-06:00')))return}catch(e){}document.documentElement.style.display='none';location.replace('index.html')})();</script>
+<title>Order Book Walls | Block Wall Street Degen Desk</title>
+<link rel="icon" type="image/png" href="degendesk-favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Degen Desk Order Book Walls">
+<meta property="og:description" content="Buy and sell walls combined across the major exchanges.">
+<meta property="og:url" content="https://degendesk.blockwallstreet.biz/orderwallsbwsddp.html">
+<meta property="og:image" content="https://degendesk.blockwallstreet.biz/orderwalls-og-bwsddp.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--bg:#070D1B;--panel:#0B1429;--panel2:#101B38;--line:#1F2D52;--text:#E6ECFA;--muted:#8E9BC0;--acc:#35F0FF;--buy:#5FD39A;--sell:#FF6B7D;--warn:#F5B84B;--mono:"DM Mono",Consolas,monospace}
+:root[data-theme="gold"]{--acc:#E8B84A}:root[data-theme="violet"]{--acc:#A07CFF}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:var(--text);font:14.5px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 18px;background:var(--bg);border-bottom:1px solid var(--line)}
+.brand{font:600 18px var(--mono);letter-spacing:2px;color:var(--acc)}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:7px 12px;border-radius:7px;cursor:pointer;font:inherit;text-decoration:none}
+.btn:hover,.btn.on{border-color:var(--acc);color:var(--acc)}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 50px}
+h1{font-size:27px}.sub{color:var(--muted);margin:4px 0 14px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+select,input{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:8px 10px;border-radius:7px;font:14px var(--mono)}
+.chip{font:12px var(--mono);border:1px solid var(--line);border-radius:20px;padding:5px 11px;cursor:pointer;background:var(--panel);color:var(--text)}
+.chip.off{opacity:.38;text-decoration:line-through}.chip.bad{color:var(--warn)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
+.stat,.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px}
+.stat small{color:var(--muted);font:11px var(--mono);text-transform:uppercase}.stat b{display:block;font:500 20px var(--mono);margin-top:3px}
+.card{margin-bottom:12px;overflow-x:auto}.card h2{font-size:15px;color:var(--acc);margin-bottom:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.two .card{min-width:0}
+@media(max-width:850px){.two{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font:12.5px var(--mono)}
+th{color:var(--muted);font-weight:400;text-align:right;padding:5px 6px;border-bottom:1px solid var(--line)}
+td{text-align:right;padding:5px 6px;border-bottom:1px solid #14203d;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.row{display:grid;grid-template-columns:96px 1fr 76px;gap:8px;align-items:center;font:12px var(--mono);height:19px}
+.row i{display:block;height:13px;border-radius:2px;min-width:1px}
+.row span:last-child{text-align:right}
+.S i{background:var(--sell)}.B i{background:var(--buy)}.S span:first-child{color:var(--sell)}.B span:first-child{color:var(--buy)}
+.mid{text-align:center;font:600 15px var(--mono);color:var(--acc);border-block:1px dashed var(--line);padding:5px;margin:4px 0}
+.foot{color:var(--muted);font-size:12.5px;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="top">
+ <span class="brand">DEGEN DESK</span>
+ <a class="btn" href="deskbwsddp.html">&#8962; Home</a>
+ <a class="btn" href="chart-bwsddp.html">Desk Charts</a>
+</div>
+<div class="wrap">
+ <h1>Order Book Walls</h1>
+ <p class="sub">Resting buy and sell orders, added together across the major exchanges.</p>
+ <div class="bar">
+  <select id="coin" aria-label="Top 100 coins"></select>
+  <input id="tick" placeholder="Or type a ticker" size="15" aria-label="Ticker">
+  <button class="btn" id="go">Load</button>
+  <select id="range" aria-label="Distance from price">
+   <option value="0.01">Within 1%</option><option value="0.02">Within 2%</option><option value="0.05" selected>Within 5%</option><option value="0.1">Within 10%</option><option value="0.25">Within 25%</option>
+  </select>
+  <button class="btn" id="pause">Pause</button>
+  <span id="when" class="sub" style="margin:0"></span>
+ </div>
+ <div class="bar" id="ex"></div>
+ <p id="msg" class="sub" role="status"></p>
+ <div class="stats" id="stats"></div>
+ <div class="two">
+  <div class="card"><h2 style="color:var(--sell)">Biggest sell walls</h2><table id="ts"></table></div>
+  <div class="card"><h2 style="color:var(--buy)">Biggest buy walls</h2><table id="tb"></table></div>
+ </div>
+ <div class="card"><h2>Wall ladder</h2><div id="ladder"></div></div>
+ <div class="card"><h2>How far each exchange's book reaches</h2><table id="reach"></table></div>
+ <p class="foot">A wall is a price band holding a large total of unfilled orders. Orders can be cancelled at any moment, and some are placed to mislead, so a wall is information and not a promise. "Seen for" shows how long a band has stayed among the biggest while this page has been open. Exchanges only publish part of their books, so wide ranges are undercounted. USD and USDT markets are added together. Spot markets only. Educational use, not financial advice.</p>
+</div>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)};
+try{var th=localStorage.getItem('dd_theme');if(th==='gold'||th==='violet')document.documentElement.setAttribute('data-theme',th)}catch(e){}
+function pairs(a){return (a||[]).map(function(x){return [+x[0],+x[1]]})}
+function bk(b,a){return {b:pairs(b),a:pairs(a)}}
+var EX=[
+ {id:'binance',n:'Binance',u:function(s){return 'https://data-api.binance.vision/api/v3/depth?symbol='+s+'USDT&limit=5000'},p:function(j){return bk(j.bids,j.asks)}},
+ {id:'coinbase',n:'Coinbase',u:function(s){return 'https://api.exchange.coinbase.com/products/'+s+'-USD/book?level=2'},p:function(j){return bk(j.bids,j.asks)}},
+ {id:'okx',n:'OKX',u:function(s){return 'https://www.okx.com/api/v5/market/books-full?instId='+s+'-USDT&sz=5000'},p:function(j){return bk(j.data[0].bids,j.data[0].asks)}},
+ {id:'bybit',n:'Bybit',u:function(s){return 'https://api.bybit.com/v5/market/orderbook?category=spot&symbol='+s+'USDT&limit=200'},p:function(j){return bk(j.result.b,j.result.a)}},
+ {id:'kraken',n:'Kraken',u:function(s){return 'https://api.kraken.com/0/public/Depth?pair='+(s==='BTC'?'XBT':s)+'USD&count=500'},p:function(j){var r=j.result[Object.keys(j.result)[0]];return bk(r.bids,r.asks)}},
+ {id:'bitstamp',n:'Bitstamp',u:function(s){return 'https://www.bitstamp.net/api/v2/order_book/'+s.toLowerCase()+'usd/'},p:function(j){return bk(j.bids,j.asks)}},
+ {id:'gate',n:'Gate',u:function(s){return 'https://api.gateio.ws/api/v4/spot/order_book?currency_pair='+s+'_USDT&limit=1000'},p:function(j){return bk(j.bids,j.asks)}},
+ {id:'bitget',n:'Bitget',u:function(s){return 'https://api.bitget.com/api/v2/spot/market/orderbook?symbol='+s+'USDT&limit=150'},p:function(j){return bk(j.data.bids,j.data.asks)}},
+ {id:'binanceus',n:'Binance.US',u:function(s){return 'https://api.binance.us/api/v3/depth?symbol='+s+'USDT&limit=1000'},p:function(j){return bk(j.bids,j.asks)}},
+ {id:'htx',n:'HTX',u:function(s){return 'https://api.huobi.pro/market/depth?symbol='+s.toLowerCase()+'usdt&type=step0'},p:function(j){return bk(j.tick.bids,j.tick.asks)}},
+ {id:'cryptocom',n:'Crypto.com',u:function(s){return 'https://api.crypto.com/exchange/v1/public/get-book?instrument_name='+s+'_USDT&depth=50'},p:function(j){var d=j.result.data[0];return bk(d.bids,d.asks)}}
+];
+var off={},books={},status={},ref={},seen={},sym='BTC',paused=false,busy=false,run=0,timer=null;
+var STABLE=/^(USDT|USDC|DAI|USDS|USDE|FDUSD|PYUSD|TUSD|USD1|USDD|USDG|RLUSD|BUIDL|USDTB|USYC|USDY|USDF|USD0|GHO|BFUSD)$/;
+function median(a){a=a.slice().sort(function(x,y){return x-y});var n=a.length;return n?(n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2):NaN}
+function money(v){return v>=1e9?'$'+(v/1e9).toFixed(2)+'B':v>=1e6?'$'+(v/1e6).toFixed(2)+'M':v>=1e3?'$'+(v/1e3).toFixed(1)+'K':'$'+v.toFixed(0)}
+function px(v){var d=v>=1000?2:v>=1?4:v>=0.01?6:10;return '$'+v.toLocaleString('en-US',{maximumFractionDigits:d})}
+function dur(ms){var s=Math.floor(ms/1000);return s<60?s+'s':s<3600?Math.floor(s/60)+'m':Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m'}
+function niceStep(x){var p=Math.pow(10,Math.floor(Math.log10(x))),m=x/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p}
+function get(url){var c=new AbortController(),t=setTimeout(function(){c.abort()},9000);
+ return fetch(url,{signal:c.signal,cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).finally(function(){clearTimeout(t)})}
+function load(){
+ if(busy||paused||document.hidden)return;busy=true;var my=run,s=sym;
+ Promise.all(EX.map(function(x){
+  if(off[x.id])return null;
+  return get(x.u(s)).then(function(j){var k=x.p(j);if(!k.b.length||!k.a.length)throw 0;
+    k.b.sort(function(a,b){return b[0]-a[0]});k.a.sort(function(a,b){return a[0]-b[0]});
+    k.mid=(k.b[0][0]+k.a[0][0])/2;return [x.id,k]}).catch(function(){return [x.id,null]})
+ })).then(function(res){
+  busy=false;if(my!==run){load();return}
+  books={};status={};
+  res.forEach(function(r){if(!r)return;if(r[1])books[r[0]]=r[1];else status[r[0]]='no data'});
+  draw();$('when').textContent='Updated '+new Date().toLocaleTimeString();
+ });
+}
+function draw(){
+ var ids=Object.keys(books);
+ /* drop books that price a different token under the same ticker */
+ var anchor=median(ids.map(function(i){return books[i].mid}));
+ if(ref[sym]&&Math.abs(anchor/ref[sym]-1)>0.1)anchor=ref[sym];
+ var good=ids.filter(function(i){var ok=Math.abs(books[i].mid/anchor-1)<0.03;if(!ok)status[i]='price mismatch';return ok});
+ chips();
+ if(!good.length){['stats','ts','tb','ladder','reach'].forEach(function(i){$(i).innerHTML=''});
+  $('msg').textContent='No order book matched '+sym+'. It may not be listed on these exchanges.';return}
+ $('msg').textContent='';
+ var mid=median(good.map(function(i){return books[i].mid})),R=+$('range').value,step=niceStep(mid*R/40);
+ var S={},B={},tot={a:0,b:0};
+ good.forEach(function(i){[['a',S],['b',B]].forEach(function(z){
+  books[i][z[0]].forEach(function(o){
+   var p=o[0],v=p*o[1];if(!(v>0)||Math.abs(p/mid-1)>R)return;
+   if(z[0]==='a'?p<mid:p>mid)return;
+   var k=z[0]==='a'?Math.ceil(p/step-1e-9):Math.floor(p/step+1e-9);
+   var w=z[1][k]||(z[1][k]={k:k,p:k*step,v:0,q:0,ex:{}});
+   w.v+=v;w.q+=o[1];w.ex[i]=(w.ex[i]||0)+v;tot[z[0]]+=v;
+  })})});
+ var now=Date.now(),live={};
+ function top(o,side){var a=Object.keys(o).map(function(k){return o[k]}).sort(function(x,y){return y.v-x.v}).slice(0,8);
+  a.forEach(function(w){var id=side+'|'+step+'|'+w.k;w.since=seen[id]||now;live[id]=w.since});return a}
+ var ws=top(S,'a'),wb=top(B,'b');seen=live;
+ function table(el,list){
+  $(el).innerHTML='<tr><th>Price band</th><th>Away</th><th>Size</th><th>Exchanges</th><th>Largest</th><th>Seen for</th></tr>'+list.map(function(w){
+   var big=Object.keys(w.ex).sort(function(a,b){return w.ex[b]-w.ex[a]})[0];
+   return '<tr><td>'+px(w.p)+'</td><td>'+(w.p>mid?'+':'')+((w.p/mid-1)*100).toFixed(2)+'%</td><td>'+money(w.v)+'</td><td>'+Object.keys(w.ex).length+'</td><td>'+name(big)+' '+Math.round(w.ex[big]/w.v*100)+'%</td><td>'+dur(now-w.since)+'</td></tr>'}).join('')}
+ table('ts',ws);table('tb',wb);
+ var share=tot.a+tot.b?tot.b/(tot.a+tot.b)*100:0;
+ $('stats').innerHTML=[[sym+' mid price',px(mid)],['Buy orders in range',money(tot.b)],['Sell orders in range',money(tot.a)],['Buy share of book',share.toFixed(0)+'%'],['Exchanges combined',good.length]].map(function(s){return '<div class="stat"><small>'+s[0]+'</small><b>'+s[1]+'</b></div>'}).join('');
+ var sa=Object.keys(S).map(Number).sort(function(a,b){return b-a}),ba=Object.keys(B).map(Number).sort(function(a,b){return b-a});
+ var max=Math.max.apply(null,sa.map(function(k){return S[k].v}).concat(ba.map(function(k){return B[k].v}),[1]));
+ function row(w,c){return '<div class="row '+c+'" title="'+Object.keys(w.ex).map(function(i){return name(i)+' '+money(w.ex[i])}).join(', ')+'"><span>'+px(w.p)+'</span><span><i style="width:'+(w.v/max*100).toFixed(1)+'%"></i></span><span>'+money(w.v)+'</span></div>'}
+ $('ladder').innerHTML=sa.map(function(k){return row(S[k],'S')}).join('')+'<div class="mid">'+px(mid)+'</div>'+ba.map(function(k){return row(B[k],'B')}).join('');
+ $('reach').innerHTML='<tr><th>Exchange</th><th>Buy orders reach</th><th>Sell orders reach</th></tr>'+good.map(function(i){var k=books[i];
+  return '<tr><td>'+name(i)+'</td><td>'+((k.b[k.b.length-1][0]/mid-1)*100).toFixed(2)+'%</td><td>+'+((k.a[k.a.length-1][0]/mid-1)*100).toFixed(2)+'%</td></tr>'}).join('');
+}
+function name(id){for(var i=0;i<EX.length;i++)if(EX[i].id===id)return EX[i].n;return id}
+function chips(){$('ex').innerHTML=EX.map(function(x){var s=status[x.id];return '<button class="chip'+(off[x.id]?' off':s?' bad':'')+'" data-x="'+x.id+'" aria-pressed="'+!off[x.id]+'">'+x.n+(s&&!off[x.id]?' · '+s:'')+'</button>'}).join('')}
+$('ex').onclick=function(e){var i=e.target.getAttribute('data-x');if(!i)return;off[i]=!off[i];run++;chips();load()};
+function pick(s){s=String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!s)return;sym=s;seen={};books={};status={};run++;
+ ['stats','ts','tb','ladder','reach'].forEach(function(i){$(i).innerHTML=''});$('msg').textContent='Loading '+s+' order books...';load()}
+$('coin').onchange=function(){$('tick').value='';pick(this.value)};
+$('go').onclick=function(){pick($('tick').value||$('coin').value)};
+$('tick').onkeydown=function(e){if(e.key==='Enter')pick(this.value)};
+$('range').onchange=function(){seen={};draw()};
+$('pause').onclick=function(){paused=!paused;this.textContent=paused?'Resume':'Pause';this.classList.toggle('on',paused);if(!paused)load()};
+function fill(list){$('coin').innerHTML=list.map(function(c){return '<option value="'+c[0]+'">'+c[0]+' · '+c[1]+'</option>'}).join('');$('coin').value=sym}
+function coins(){
+ var FB=[['BTC','Bitcoin'],['ETH','Ethereum'],['SOL','Solana'],['XRP','XRP'],['BNB','BNB'],['DOGE','Dogecoin'],['ADA','Cardano'],['AVAX','Avalanche'],['LINK','Chainlink']];
+ fill(FB);
+ get('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1').then(function(j){
+  var l=[],got={};j.forEach(function(c){var s=c.symbol.toUpperCase();if(STABLE.test(s)||got[s])return;got[s]=1;ref[s]=c.current_price;l.push([s,c.name])});
+  if(l.length)fill(l);
+ }).catch(function(){$('msg').textContent='CoinGecko did not answer, so a short coin list is shown. You can still type any ticker.'});
+}
+chips();coins();pick('BTC');
+timer=setInterval(load,15000);
+/* refresh reference prices so the wrong-token check stays current */
+setInterval(coins,300000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
+})();
+
+</script>
+</body>
+</html>
