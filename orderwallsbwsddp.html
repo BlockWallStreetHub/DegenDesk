@@ -43,6 +43,13 @@ th:first-child,td:first-child{text-align:left}
 .S i{background:var(--sell)}.B i{background:var(--buy)}.S span:first-child{color:var(--sell)}.B span:first-child{color:var(--buy)}
 .mid{text-align:center;font:600 15px var(--mono);color:var(--acc);border-block:1px dashed var(--line);padding:5px;margin:4px 0}
 .foot{color:var(--muted);font-size:12.5px;margin-top:14px}
+.tf{font:13px var(--mono);padding:6px 11px}
+#chartbox{position:relative;height:580px}
+#chart{position:absolute;inset:0}
+#walls{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
+.chartcard{overflow:hidden}.chartcard h2{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.key{font:12px var(--mono);color:var(--muted)}
+@media(max-width:600px){#chartbox{height:440px}}
 </style>
 </head>
 <body>
@@ -66,6 +73,12 @@ th:first-child,td:first-child{text-align:left}
  </div>
  <div class="bar" id="ex"></div>
  <p id="msg" class="sub" role="status"></p>
+ <div class="card chartcard">
+  <h2><span id="ctitle">BTC / USDT</span><span class="key"><span style="color:var(--sell)">&#9632; sell walls</span> &nbsp;<span style="color:var(--buy)">&#9632; buy walls</span> &nbsp;log scale</span></h2>
+  <div class="bar" id="tfs" role="group" aria-label="Time frame"></div>
+  <div id="chartbox"><div id="chart"></div><canvas id="walls" aria-hidden="true"></canvas></div>
+  <p id="cmsg" class="key" role="status"></p>
+ </div>
  <div class="stats" id="stats"></div>
  <div class="two">
   <div class="card"><h2 style="color:var(--sell)">Biggest sell walls</h2><table id="ts"></table></div>
@@ -75,6 +88,7 @@ th:first-child,td:first-child{text-align:left}
  <div class="card"><h2>How far each exchange's book reaches</h2><table id="reach"></table></div>
  <p class="foot">A wall is a price band holding a large total of unfilled orders. Orders can be cancelled at any moment, and some are placed to mislead, so a wall is information and not a promise. "Seen for" shows how long a band has stayed among the biggest while this page has been open. Exchanges only publish part of their books, so wide ranges are undercounted. USD and USDT markets are added together. Spot markets only. Educational use, not financial advice.</p>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 (function(){
 'use strict';
@@ -119,13 +133,13 @@ function load(){
  });
 }
 function draw(){
- var ids=Object.keys(books);
+ var ids=Object.keys(books);if(!ids.length&&!Object.keys(status).length)return;
  /* drop books that price a different token under the same ticker */
  var anchor=median(ids.map(function(i){return books[i].mid}));
  if(ref[sym]&&Math.abs(anchor/ref[sym]-1)>0.1)anchor=ref[sym];
  var good=ids.filter(function(i){var ok=Math.abs(books[i].mid/anchor-1)<0.03;if(!ok)status[i]='price mismatch';return ok});
  chips();
- if(!good.length){['stats','ts','tb','ladder','reach'].forEach(function(i){$(i).innerHTML=''});
+ if(!good.length){clearWalls();['stats','ts','tb','ladder','reach'].forEach(function(i){$(i).innerHTML=''});
   $('msg').textContent='No order book matched '+sym+'. It may not be listed on these exchanges.';return}
  $('msg').textContent='';
  var mid=median(good.map(function(i){return books[i].mid})),R=+$('range').value,step=niceStep(mid*R/40);
@@ -146,7 +160,7 @@ function draw(){
   $(el).innerHTML='<tr><th>Price band</th><th>Away</th><th>Size</th><th>Exchanges</th><th>Largest</th><th>Seen for</th></tr>'+list.map(function(w){
    var big=Object.keys(w.ex).sort(function(a,b){return w.ex[b]-w.ex[a]})[0];
    return '<tr><td>'+px(w.p)+'</td><td>'+(w.p>mid?'+':'')+((w.p/mid-1)*100).toFixed(2)+'%</td><td>'+money(w.v)+'</td><td>'+Object.keys(w.ex).length+'</td><td>'+name(big)+' '+Math.round(w.ex[big]/w.v*100)+'%</td><td>'+dur(now-w.since)+'</td></tr>'}).join('')}
- table('ts',ws);table('tb',wb);
+ table('ts',ws);table('tb',wb);setWalls(S,B,ws,wb,step);
  var share=tot.a+tot.b?tot.b/(tot.a+tot.b)*100:0;
  $('stats').innerHTML=[[sym+' mid price',px(mid)],['Buy orders in range',money(tot.b)],['Sell orders in range',money(tot.a)],['Buy share of book',share.toFixed(0)+'%'],['Exchanges combined',good.length]].map(function(s){return '<div class="stat"><small>'+s[0]+'</small><b>'+s[1]+'</b></div>'}).join('');
  var sa=Object.keys(S).map(Number).sort(function(a,b){return b-a}),ba=Object.keys(B).map(Number).sort(function(a,b){return b-a});
@@ -156,11 +170,93 @@ function draw(){
  $('reach').innerHTML='<tr><th>Exchange</th><th>Buy orders reach</th><th>Sell orders reach</th></tr>'+good.map(function(i){var k=books[i];
   return '<tr><td>'+name(i)+'</td><td>'+((k.b[k.b.length-1][0]/mid-1)*100).toFixed(2)+'%</td><td>+'+((k.a[k.a.length-1][0]/mid-1)*100).toFixed(2)+'%</td></tr>'}).join('');
 }
+/* ---------- candle chart with walls ---------- */
+var TF=[['1m','1m','1m','1m',60,0.01],['5m','5m','5m','5m',300,0.01],['15m','15m','15m','15m',900,0.02],['1H','1h','1H','1h',3600,0.05],['4H','4h','4H','4h',14400,0.1],['1D','1d','1Dutc','1d',86400,0.25],['1W','1w','1Wutc','7d',604800,0.25]];
+var tf=TF[3],chart=null,cs=null,lines=[],wall={S:[],B:[],big:{}},crun=0,src=null,fit=true,lastT=0;
+try{var saved=localStorage.getItem('dd_walltf');TF.forEach(function(t){if(t[0]===saved)tf=t})}catch(e){}
+function rows(a,f){return a.map(f).filter(function(c){return c.close>0}).sort(function(x,y){return x.time-y.time})}
+function bar(t,o,h,l,c){return {time:+t,open:+o,high:+h,low:+l,close:+c}}
+var CS=[
+ {n:'Binance',u:function(s,t,n){return 'https://data-api.binance.vision/api/v3/klines?symbol='+s+'USDT&interval='+t[1]+'&limit='+n},p:function(j){return rows(j,function(k){return bar(k[0]/1000,k[1],k[2],k[3],k[4])})}},
+ {n:'OKX',u:function(s,t,n){return 'https://www.okx.com/api/v5/market/candles?instId='+s+'-USDT&bar='+t[2]+'&limit='+Math.min(n,300)},p:function(j){return rows(j.data,function(k){return bar(k[0]/1000,k[1],k[2],k[3],k[4])})}},
+ {n:'Gate',u:function(s,t,n){return 'https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair='+s+'_USDT&interval='+t[3]+'&limit='+n},p:function(j){return rows(j,function(k){return bar(k[0],k[5],k[3],k[4],k[2])})}}
+];
+/* show intraday candles in the viewer's local time */
+function local(c){if(tf[4]<86400)c.time-=new Date(c.time*1000).getTimezoneOffset()*60;return c}
+function makeChart(){
+ if(!window.LightweightCharts){$('cmsg').textContent='The chart library did not load. Refresh the page to try again.';return}
+ var L=LightweightCharts;
+ chart=L.createChart($('chart'),{autoSize:true,
+  layout:{background:{color:'#0B1429'},textColor:'#8E9BC0',fontFamily:'DM Mono, Consolas, monospace'},
+  grid:{vertLines:{color:'#14203d'},horzLines:{color:'#14203d'}},
+  rightPriceScale:{mode:L.PriceScaleMode.Logarithmic,borderColor:'#1F2D52'},
+  timeScale:{borderColor:'#1F2D52',timeVisible:true,secondsVisible:false,rightOffset:4},
+  crosshair:{mode:L.CrosshairMode.Normal}});
+ cs=chart.addCandlestickSeries({upColor:'#5FD39A',downColor:'#FF6B7D',borderVisible:false,wickUpColor:'#5FD39A',wickDownColor:'#FF6B7D',
+  /* stretch the price scale so the biggest walls stay on screen */
+  autoscaleInfoProvider:function(orig){var r=orig();if(!r)return r;var k=Object.keys(wall.big).map(Number);
+   if(k.length&&fit){r.priceRange.minValue=Math.min(r.priceRange.minValue,Math.min.apply(null,k));r.priceRange.maxValue=Math.max(r.priceRange.maxValue,Math.max.apply(null,k))}return r}});
+ (function frame(){paint();requestAnimationFrame(frame)})();
+}
+var sig='';
+function paint(){
+ var cv=$('walls');if(!chart)return;
+ var w=chart.timeScale().width(),h=$('chartbox').clientHeight-chart.timeScale().height(),dpr=window.devicePixelRatio||1;
+ var all=wall.S.concat(wall.B),ys=all.map(function(x){return cs.priceToCoordinate(x.p)});
+ var now=[w,h,dpr,wall.stamp,ys.length?ys[0]:0,ys.length?ys[ys.length-1]:0].join();
+ if(now===sig)return;sig=now;
+ cv.width=w*dpr;cv.height=h*dpr;cv.style.width=w+'px';cv.style.height=h+'px';
+ var g=cv.getContext('2d');g.scale(dpr,dpr);
+ var max=Math.max.apply(null,all.map(function(x){return x.v}).concat([1]));
+ all.forEach(function(x,i){var y=ys[i];if(y===null||y<0||y>h)return;
+  var len=Math.max(2,x.v/max*w*0.42),sell=i<wall.S.length;
+  /* bar height follows the width of the price band */
+  var y2=cs.priceToCoordinate(x.p+(sell?-wall.step:wall.step)),th=y2===null?4:Math.max(2,Math.min(14,Math.abs(y2-y)-1));
+  g.fillStyle=sell?'rgba(255,107,125,.42)':'rgba(95,211,154,.42)';
+  g.fillRect(w-len,y-th/2,len,th)});
+}
+function setWalls(S,B,ws,wb,step){
+ var list=function(o){return Object.keys(o).map(function(k){return o[k]})};
+ wall={S:list(S),B:list(B),big:{},step:step,stamp:Date.now()};
+ if(!cs)return;
+ lines.forEach(function(l){cs.removePriceLine(l)});lines=[];
+ [[ws,'#FF6B7D','SELL '],[wb,'#5FD39A','BUY ']].forEach(function(z){
+  var small=$('chartbox').clientWidth<600;z[0].slice(0,small?2:4).forEach(function(x,i){wall.big[x.p]=1;
+   lines.push(cs.createPriceLine({price:x.p,color:z[1],lineWidth:i?1:2,lineStyle:i?2:0,axisLabelVisible:true,title:small?'':z[2]+money(x.v)}))})});
+}
+function clearWalls(){if(cs){lines.forEach(function(l){cs.removePriceLine(l)})}lines=[];wall={S:[],B:[],big:{},stamp:Date.now()}}
+function candles(){
+ if(!cs)return;var my=++crun,s=sym,t=tf,i=0;src=null;lastT=0;cs.setData([]);
+ $('ctitle').textContent=s+' / USDT · '+t[0];$('cmsg').textContent='Loading candles...';
+ (function next(){
+  if(my!==crun)return;var x=CS[i++];
+  if(!x){$('cmsg').textContent='No candle history found for '+s+' on Binance, OKX or Gate.';return}
+  get(x.u(s,t,500)).then(function(j){var d=x.p(j);if(my!==crun)return;
+   if(!d.length||(ref[s]&&Math.abs(d[d.length-1].close/ref[s]-1)>0.1))throw 0;
+   var p=d[d.length-1].close,dec=p>=1000?2:p>=1?4:p>=0.01?6:10;
+   cs.applyOptions({priceFormat:{type:'price',precision:dec,minMove:Math.pow(10,-dec)}});
+   d.forEach(local);cs.setData(d);lastT=d[d.length-1].time;src=x;
+   chart.priceScale('right').applyOptions({autoScale:true});
+   chart.timeScale().setVisibleLogicalRange({from:d.length-120,to:d.length+6});
+   $('cmsg').textContent='Candles: '+x.n+'. Walls: live order books from the exchanges switched on above.';
+  }).catch(next);
+ })();
+}
+function tick(){
+ if(!cs||!src||paused||document.hidden)return;var my=crun;
+ get(src.u(sym,tf,2)).then(function(j){if(my!==crun)return;
+  src.p(j).map(local).forEach(function(c){if(c.time>=lastT){cs.update(c);lastT=c.time}})}).catch(function(){});
+}
+function tfButtons(){$('tfs').innerHTML=TF.map(function(t){return '<button class="btn tf'+(t===tf?' on':'')+'" data-t="'+t[0]+'" aria-pressed="'+(t===tf)+'">'+t[0]+'</button>'}).join('')+'<button class="btn tf'+(fit?' on':'')+'" data-t="fit" aria-pressed="'+fit+'">Fit walls</button>'}
+$('tfs').onclick=function(e){var k=e.target.getAttribute('data-t');if(!k)return;
+ if(k==='fit'){fit=!fit;tfButtons();if(chart)chart.priceScale('right').applyOptions({autoScale:true});return}
+ TF.forEach(function(t){if(t[0]===k)tf=t});try{localStorage.setItem('dd_walltf',k)}catch(err){}
+ tfButtons();$('range').value=String(tf[5]);seen={};clearWalls();draw();candles()};
 function name(id){for(var i=0;i<EX.length;i++)if(EX[i].id===id)return EX[i].n;return id}
 function chips(){$('ex').innerHTML=EX.map(function(x){var s=status[x.id];return '<button class="chip'+(off[x.id]?' off':s?' bad':'')+'" data-x="'+x.id+'" aria-pressed="'+!off[x.id]+'">'+x.n+(s&&!off[x.id]?' · '+s:'')+'</button>'}).join('')}
 $('ex').onclick=function(e){var i=e.target.getAttribute('data-x');if(!i)return;off[i]=!off[i];run++;chips();load()};
 function pick(s){s=String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!s)return;sym=s;seen={};books={};status={};run++;
- ['stats','ts','tb','ladder','reach'].forEach(function(i){$(i).innerHTML=''});$('msg').textContent='Loading '+s+' order books...';load()}
+ clearWalls();candles();['stats','ts','tb','ladder','reach'].forEach(function(i){$(i).innerHTML=''});$('msg').textContent='Loading '+s+' order books...';load()}
 $('coin').onchange=function(){$('tick').value='';pick(this.value)};
 $('go').onclick=function(){pick($('tick').value||$('coin').value)};
 $('tick').onkeydown=function(e){if(e.key==='Enter')pick(this.value)};
@@ -175,7 +271,8 @@ function coins(){
   if(l.length)fill(l);
  }).catch(function(){$('msg').textContent='CoinGecko did not answer, so a short coin list is shown. You can still type any ticker.'});
 }
-chips();coins();pick('BTC');
+$('range').value=String(tf[5]);tfButtons();makeChart();chips();coins();pick('BTC');
+setInterval(tick,5000);
 timer=setInterval(load,15000);
 /* refresh reference prices so the wrong-token check stays current */
 setInterval(coins,300000);
