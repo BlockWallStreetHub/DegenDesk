@@ -70,19 +70,20 @@ svg{width:100%;height:auto;display:block}
 
 <div class="wrap">
   <h1>Derive <span>Trade Simulator</span></h1>
-  <p class="sub">Build any BTC options or perp trade the way you would on Derive, then see what happens at expiry and before it. Pick a starting strategy, edit the legs, and move the price, time and volatility sliders. Everything is a model estimate: replace the auto prices with the real quotes from Derive before you rely on a number.</p>
+  <p class="sub">Pick a coin, build an options or perp trade the way you would on Derive, then see what happens at expiry and before it. Pick a starting strategy, edit the legs, and move the price, time and volatility sliders. Everything is a model estimate: replace the auto prices with the real quotes from Derive before you rely on a number.</p>
 
   <div class="card">
     <h3>Market</h3>
     <div class="mk">
-      <div><label>BTC spot ($)</label><input id="spot" type="number" step="50" value="73200"></div>
+      <div><label>Asset</label><select id="asset"></select></div>
+      <div><label><span class="sym">BTC</span> spot ($)</label><input id="spot" type="number" step="any" value="73200"></div>
       <div><label>Days to expiry</label><input id="dte" type="number" min="0.1" step="1" value="50"></div>
       <div><label>Implied vol (%)</label><input id="iv" type="number" step="1" value="35"></div>
-      <div><label>Preset size (BTC)</label><input id="size" type="number" step="0.1" value="1"></div>
+      <div><label>Preset size (<span class="sym">BTC</span>)</label><input id="size" type="number" step="any" value="1"></div>
       <div><label>Taker fee (bps)</label><input id="fee" type="number" step="0.5" value="3"></div>
       <div><label>Min fee / leg ($)</label><input id="feeMin" type="number" step="0.1" value="0.5"></div>
       <div><label>Perp leverage (x)</label><input id="lev" type="number" step="1" value="5"></div>
-      <div><button class="btn" id="live" style="width:100%">Pull live BTC</button></div>
+      <div><button class="btn" id="live" style="width:100%">Pull live <span class="sym">BTC</span></button></div>
     </div>
     <div class="note" id="liveMsg">Spot, IV and fees are inputs. Use Derive's quoted IV and live price for accurate results.</div>
   </div>
@@ -102,7 +103,7 @@ svg{width:100%;height:auto;display:block}
   <div class="card">
     <h3>What If? Scenario</h3>
     <div class="mk">
-      <div><label>BTC price in scenario ($)</label><input id="tp" type="number" step="500"></div>
+      <div><label><span class="sym">BTC</span> price in scenario ($)</label><input id="tp" type="number" step="any"></div>
       <div><label>Days passed: <span id="dpv" class="acc"></span></label><input id="dp" type="range" min="0" max="50" step="1" value="0"></div>
       <div><label>IV change (pts): <span id="ivv" class="acc"></span></label><input id="ivs" type="range" min="-30" max="30" step="1" value="0"></div>
       <div><label>Chart range ±<span id="rgv" class="acc"></span>%</label><input id="rg" type="range" min="10" max="60" step="5" value="35"></div>
@@ -137,6 +138,31 @@ const money=(n,d=0)=>{if(!isFinite(n))return'—';const s=Math.abs(n).toLocaleSt
 const cls=n=>n>0.005?'pos':n<-0.005?'neg':'';
 const num=i=>{const v=parseFloat($(i).value);return isNaN(v)?0:v};
 
+/* ---------- assets on Derive ----------
+   s symbol, n name, g CoinGecko id, cb Coinbase product, size preset, iv starting guess (%) */
+const ASSETS=[
+ {s:'BTC',n:'Bitcoin',g:'bitcoin',cb:'BTC-USD',size:1,iv:44},
+ {s:'ETH',n:'Ethereum',g:'ethereum',cb:'ETH-USD',size:10,iv:47},
+ {s:'HYPE',n:'Hyperliquid',g:'hyperliquid',cb:'HYPE-USD',size:500,iv:43},
+ {s:'SOL',n:'Solana',g:'solana',cb:'SOL-USD',size:100,iv:50},
+ {s:'XRP',n:'XRP',g:'ripple',cb:'XRP-USD',size:10000,iv:70},
+ {s:'ZEC',n:'Zcash',g:'zcash',cb:'ZEC-USD',size:50,iv:90},
+ {s:'ADA',n:'Cardano',g:'cardano',cb:'ADA-USD',size:50000,iv:70},
+ {s:'CC',n:'Canton',g:'canton-network',size:100000,iv:80},
+ {s:'LIT',n:'Lighter',g:'lighter',size:10000,iv:90},
+ {s:'PUMP',n:'Pump.fun',g:'pump-fun',size:10000000,iv:90},
+ {s:'VVV',n:'Venice',g:'venice-token',size:1000,iv:100},
+ {s:'XAUT',n:'Tether Gold',g:'tether-gold',size:5,iv:20},
+ {s:'LINK',n:'Chainlink (perp only)',g:'chainlink',cb:'LINK-USD',size:1000,iv:70,perpOnly:true}
+];
+let A=ASSETS[0];
+/* price with enough decimals for cheap coins */
+const dec=v=>{v=Math.abs(v);return v>=1000||v===0?0:v>=10?2:v>=1?3:Math.min(8,3-Math.floor(Math.log10(v)))};
+const px=v=>money(v,dec(v));
+const short=v=>v>=10000?(v/1000).toFixed(1)+'K':v>=100?v.toFixed(0):v.toFixed(dec(v));
+/* strike spacing: a round step of about 1% of spot (500 on BTC) */
+function stepFor(S){if(!(S>0))return 1;const t=S*0.008,m=Math.pow(10,Math.floor(Math.log10(t))),f=t/m;return(f<1.5?1:f<3.5?2.5:f<7.5?5:10)*m}
+
 /* ---------- pricing ---------- */
 function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y}
 const N=x=>0.5*(1+erf(x/Math.SQRT2));
@@ -148,7 +174,7 @@ function bs(type,S,K,T,sig){
 
 /* ---------- legs state ---------- */
 let legs=[],uid=1;
-const r500=x=>Math.round(x/500)*500;
+const r500=x=>{const st=stepFor(num('spot'));return +(Math.round(x/st)*st).toPrecision(10)};
 function mk(side,type,K,q,iv='',entry=''){return{id:uid++,side,type,K,q,iv,entry}}
 const STRATS=[
  ['Long put',S=>[mk('buy','put',r500(S*.98),1)]],
@@ -166,13 +192,15 @@ const STRATS=[
  ['Long perp',S=>[mk('buy','perp',r500(S),1)]],
  ['Short perp',S=>[mk('sell','perp',r500(S),1)]]
 ];
+const perpStrat=n=>/perp$/i.test(n);
 function loadStrat(i){
   const S=num('spot'),sz=num('size')||1;
+  if(!(S>0)){$('liveMsg').textContent='Enter the '+A.s+' spot price first.';return}
   legs=STRATS[i][1](S);legs.forEach(l=>l.q=sz);
   renderLegs();run();
 }
 function renderChips(){
-  $('chips').innerHTML=STRATS.map((s,i)=>`<button class="chip" data-i="${i}">${s[0]}</button>`).join('');
+  $('chips').innerHTML=STRATS.map((s,i)=>A.perpOnly&&!perpStrat(s[0])?'':`<button class="chip" data-i="${i}">${s[0]}</button>`).join('');
   $('chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>loadStrat(+b.dataset.i));
 }
 
@@ -205,15 +233,15 @@ function plAt(L,c,fees,P,dLeft,ivShift){
 /* ---------- legs table ---------- */
 function renderLegs(){
   const c=ctx(),L=norm(c);
-  $('legs').innerHTML='<tr><th>Side</th><th>Type</th><th>Strike / perp entry</th><th>Size (BTC)</th><th>IV % (blank = global)</th><th>Entry price</th><th>Model price</th><th></th></tr>'+
+  $('legs').innerHTML='<tr><th>Side</th><th>Type</th><th>Strike / perp entry</th><th>Size ('+A.s+')</th><th>IV % (blank = global)</th><th>Entry price</th><th>Model price</th><th></th></tr>'+
   legs.map((l,i)=>`<tr data-id="${l.id}">
     <td><select data-f="side"><option value="buy"${l.side==='buy'?' selected':''}>Buy</option><option value="sell"${l.side==='sell'?' selected':''}>Sell</option></select></td>
-    <td><select data-f="type"><option value="call"${l.type==='call'?' selected':''}>Call</option><option value="put"${l.type==='put'?' selected':''}>Put</option><option value="perp"${l.type==='perp'?' selected':''}>Perp</option></select></td>
-    <td><input data-f="K" type="number" step="500" value="${l.K}"></td>
-    <td><input data-f="q" type="number" step="0.1" value="${l.q}"></td>
+    <td><select data-f="type">${A.perpOnly?'':`<option value="call"${l.type==='call'?' selected':''}>Call</option><option value="put"${l.type==='put'?' selected':''}>Put</option>`}<option value="perp"${l.type==='perp'?' selected':''}>Perp</option></select></td>
+    <td><input data-f="K" type="number" step="any" value="${l.K}"></td>
+    <td><input data-f="q" type="number" step="any" value="${l.q}"></td>
     <td><input data-f="iv" type="number" step="1" value="${l.iv}" ${l.type==='perp'?'disabled':''}></td>
-    <td><input data-f="entry" type="number" step="5" value="${l.entry}" placeholder="auto" ${l.type==='perp'?'disabled':''}></td>
-    <td class="mdl">${l.type==='perp'?'—':money(L[i].model,0)}</td>
+    <td><input data-f="entry" type="number" step="any" value="${l.entry}" placeholder="auto" ${l.type==='perp'?'disabled':''}></td>
+    <td class="mdl">${l.type==='perp'?'—':px(L[i].model)}</td>
     <td><button class="btn sm" data-del="1">✕</button></td></tr>`).join('');
   $('legs').querySelectorAll('tr[data-id]').forEach(tr=>{
     const id=+tr.dataset.id;
@@ -229,12 +257,13 @@ function renderLegs(){
 function updModel(){
   const c=ctx(),L=norm(c);
   const rows=$('legs').querySelectorAll('tr[data-id]');
-  rows.forEach((tr,i)=>{tr.children[6].textContent=legs[i].type==='perp'?'—':money(L[i].model,0)});
+  rows.forEach((tr,i)=>{tr.children[6].textContent=legs[i].type==='perp'?'—':px(L[i].model)});
 }
 
 /* ---------- main run ---------- */
 function run(){
   const c=ctx(),L=norm(c);
+  if(!(c.S>0)){$('stats').innerHTML='<div class="stat"><div class="k">No price</div><div class="v">Enter '+A.s+' spot</div></div>';$('scen').innerHTML='';$('chart').innerHTML='';$('heat').innerHTML='';$('read').textContent='Type the spot price or pull the live price.';return}
   if(!L.length){$('stats').innerHTML='<div class="stat"><div class="k">No legs</div><div class="v">Pick a strategy</div></div>';$('scen').innerHTML='';$('chart').innerHTML='';$('heat').innerHTML='';$('read').textContent='Add at least one leg.';return}
   const fees=feesOf(L,c);
   const dteMax=Math.max(Math.round(c.dte),1);
@@ -251,7 +280,7 @@ function run(){
   let maxP=-Infinity,maxL=Infinity,maxPx=0,maxLx=0;
   ys.forEach((y,i)=>{if(y>maxP){maxP=y;maxPx=xs[i]}if(y<maxL){maxL=y;maxLx=xs[i]}});
   const plat=(val)=>{let a=null,b=null;ys.forEach((y,i)=>{if(Math.abs(y-val)<=Math.max(0.5,Math.abs(val)*1e-6)){if(a===null)a=xs[i];b=xs[i]}});
-    if(a===null)return'';const step=hi/n;const sn=x=>{for(const l of L){if(l.type!=='perp'&&Math.abs(l.K-x)<=step*1.01)return l.K}return x};a=sn(a);b=sn(b);if(a<=step)return'BTC ≤ '+money(b);if(b>=hi-step)return'BTC ≥ '+money(a);if(b-a<=step*3)return'at BTC ≈ '+money((a+b)/2);return'BTC '+money(a)+' to '+money(b)};
+    if(a===null)return'';const step=hi/n;const sn=x=>{for(const l of L){if(l.type!=='perp'&&Math.abs(l.K-x)<=step*1.01)return l.K}return x};a=sn(a);b=sn(b);if(a<=step)return A.s+' ≤ '+px(b);if(b>=hi-step)return A.s+' ≥ '+px(a);if(b-a<=step*3)return'at '+A.s+' ≈ '+px((a+b)/2);return A.s+' '+px(a)+' to '+px(b)};
   const slope=(exp(hi)-exp(hi*0.9))/(hi*0.1);
   const unlimProfit=slope>1e-6,unlimLoss=slope<-1e-6;
   const bes=[];
@@ -267,11 +296,11 @@ function run(){
   const mpTxt=unlimProfit?'Unlimited':money(maxP);
   const mlTxt=unlimLoss?'Unlimited':money(maxL);
   const ror=(!unlimLoss&&maxL<0)?(maxP/Math.abs(maxL)):null;
-  const ptsTxt=bes.length?bes.map(b=>money(b)).join(' / '):'none';
+  const ptsTxt=bes.length?bes.map(b=>px(b)).join(' / '):'none';
   $('stats').innerHTML=[
     [cost>=0?'Net debit':'Net credit',money(Math.abs(cost)),cost>=0?'paid for options (before fees)':'received for options (before fees)','gold'],
-    ['Max profit',mpTxt,unlimProfit?'rises as BTC rises':plat(maxP),'pos'],
-    ['Max loss',mlTxt,unlimLoss?'grows as BTC rises':plat(maxL),'neg'],
+    ['Max profit',mpTxt,unlimProfit?'rises as '+A.s+' rises':plat(maxP),'pos'],
+    ['Max loss',mlTxt,unlimLoss?'grows as '+A.s+' rises':plat(maxL),'neg'],
     ['Breakeven(s)',ptsTxt,'at expiry, after fees','acc'],
     ['Chance of profit',(pop*100).toFixed(0)+'%','model, at '+(c.iv*100).toFixed(0)+'% IV',''],
     ['Model avg P/L',money(ev),'priced at the global IV above; skewed leg IVs show up here as edge or cost',cls(ev)],
@@ -284,8 +313,8 @@ function run(){
   const val=sc+fees; // gross P/L before fees
   const basis=Math.abs(cost)>1?Math.abs(cost):(isFinite(maxL)&&!unlimLoss?Math.abs(maxL):0);
   $('scen').innerHTML=[
-    ['P/L in scenario',money(sc),'BTC '+money(tp)+' after '+days+' day'+(days===1?'':'s')+', IV '+(ivs>=0?'+':'')+Math.round(ivs*100)+' pts',cls(sc)],
-    ['P/L if held to expiry',money(exp(tp)),'BTC at '+money(tp)+' on expiry day',cls(exp(tp))],
+    ['P/L in scenario',money(sc),A.s+' '+px(tp)+' after '+days+' day'+(days===1?'':'s')+', IV '+(ivs>=0?'+':'')+Math.round(ivs*100)+' pts',cls(sc)],
+    ['P/L if held to expiry',money(exp(tp)),A.s+' at '+px(tp)+' on expiry day',cls(exp(tp))],
     ['Return on capital',basis>0?(sc/basis*100).toFixed(0)+'%':'—','scenario P/L ÷ '+(Math.abs(cost)>1?'net premium':'max loss'),cls(sc)],
     ['Days left',dLeft.toFixed(0),'of '+c.dte.toFixed(0)+' to expiry','']
   ].map(a=>`<div class="stat"><div class="k">${a[0]}</div><div class="v ${a[3]}">${a[1]}</div><div class="n">${a[2]}</div></div>`).join('');
@@ -298,7 +327,7 @@ function run(){
 /* ---------- chart ---------- */
 function drawChart(L,c,fees,exp,scFn,rg,tp,bes){
   const W=900,H=380,Lm=74,R=16,T=14,B=34;
-  const lo=Math.max(c.S*(1-rg),1),hi=c.S*(1+rg),n=260;
+  const lo=c.S*(1-rg),hi=c.S*(1+rg),n=260;
   const a=[],b=[];
   for(let i=0;i<=n;i++){const P=lo+(hi-lo)*i/n;a.push([P,exp(P)]);b.push([P,scFn(P)])}
   const all=a.concat(b).map(p=>p[1]).concat([0]);
@@ -308,7 +337,7 @@ function drawChart(L,c,fees,exp,scFn,rg,tp,bes){
   const area=path(a)+`L${X(hi)} ${y0}L${X(lo)} ${y0}Z`;
   let g='';
   for(let i=0;i<=4;i++){const v=yMin+(yMax-yMin)*i/4;g+=`<line x1="${Lm}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#16233e"/><text class="ax" x="${Lm-8}" y="${Y(v)+4}" text-anchor="end">${money(v)}</text>`}
-  for(let i=0;i<=6;i++){const p=lo+(hi-lo)*i/6;g+=`<text class="ax" x="${X(p)}" y="${H-12}" text-anchor="middle">${(p/1000).toFixed(1)}K</text>`}
+  for(let i=0;i<=6;i++){const p=lo+(hi-lo)*i/6;g+=`<text class="ax" x="${X(p)}" y="${H-12}" text-anchor="middle">${short(p)}</text>`}
   const vl=(p,col,lab)=>p>=lo&&p<=hi?`<line x1="${X(p)}" x2="${X(p)}" y1="${T}" y2="${H-B}" stroke="${col}" stroke-dasharray="4 4"/><text class="ax" x="${X(p)+4}" y="${T+11}" style="fill:${col}">${lab}</text>`:'';
   let be='';bes.forEach(p=>{be+=vl(p,'#22d3ee','BE')});
   $('chart').innerHTML=`<defs><clipPath id="cu"><rect x="0" y="0" width="${W}" height="${y0}"/></clipPath><clipPath id="cd"><rect x="0" y="${y0}" width="${W}" height="${H}"/></clipPath></defs>${g}
@@ -320,7 +349,7 @@ function drawChart(L,c,fees,exp,scFn,rg,tp,bes){
    <line id="hv" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="#fff" stroke-opacity=".5" style="display:none"/>
    <text id="ht" class="ax" x="0" y="${T+26}" style="fill:#fff;display:none"></text>`;
   const svg=$('chart');
-  svg.onmousemove=e=>{const r=svg.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W;if(x<Lm||x>W-R)return;const p=lo+(x-Lm)/(W-Lm-R)*(hi-lo);const hv=$('hv'),ht=$('ht');hv.setAttribute('x1',x);hv.setAttribute('x2',x);hv.style.display='';ht.style.display='';ht.setAttribute('x',Math.min(x+6,W-300));ht.textContent=money(p)+'  expiry '+money(exp(p))+'  scenario '+money(scFn(p))};
+  svg.onmousemove=e=>{const r=svg.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W;if(x<Lm||x>W-R)return;const p=lo+(x-Lm)/(W-Lm-R)*(hi-lo);const hv=$('hv'),ht=$('ht');hv.setAttribute('x1',x);hv.setAttribute('x2',x);hv.style.display='';ht.style.display='';ht.setAttribute('x',Math.min(x+6,W-300));ht.textContent=px(p)+'  expiry '+money(exp(p))+'  scenario '+money(scFn(p))};
   svg.onmouseleave=()=>{const h=$('hv'),t=$('ht');if(h){h.style.display='none';t.style.display='none'}};
 }
 
@@ -333,21 +362,21 @@ function drawHeat(L,c,fees,ivs,tp){
   remaining.forEach(d=>cols.forEach(P=>vals.push(plAt(L,c,fees,P,d,ivs))));
   const m=Math.max(...vals.map(Math.abs),1);
   const cell=v=>{const a=Math.min(Math.abs(v)/m,1)*0.55;const col=v>=0?`rgba(52,211,153,${a})`:`rgba(248,113,113,${a})`;return`<td style="background:${col}" class="${cls(v)}">${Math.abs(v)>=1000?(v/1000).toFixed(1)+'K':v.toFixed(0)}</td>`};
-  $('heat').innerHTML='<tr><th>Days left</th>'+cols.map(P=>`<th>${(P/1000).toFixed(1)}K</th>`).join('')+'</tr>'+
+  $('heat').innerHTML='<tr><th>Days left</th>'+cols.map(P=>`<th>${short(P)}</th>`).join('')+'</tr>'+
    remaining.map((d,ri)=>`<tr><td style="color:var(--mut)">${d<1?'expiry':d.toFixed(0)+'d'}</td>${cols.map((P,ci)=>cell(vals[ri*cols.length+ci])).join('')}</tr>`).join('');
 }
 
 /* ---------- plain-English readout ---------- */
 function explain(o){
   const {L,c,cost,maxP,maxL,unlimProfit,unlimLoss,bes,pop,hasPerp,fees,sc,tp,days,ivs}=o;
-  const desc=L.map(l=>`${l.dir>0?'long':'short'} ${l.q} BTC ${l.type==='perp'?'perp from '+money(l.K):money(l.K)+' '+l.type}`).join(', ');
+  const desc=L.map(l=>`${l.dir>0?'long':'short'} ${l.q} ${A.s} ${l.type==='perp'?'perp from '+px(l.K):px(l.K)+' '+l.type}`).join(', ');
   let t=`<p><b>Your trade:</b> ${desc}.</p>`;
   t+=`<p style="margin-top:8px">${cost>=0?'You pay about <b>'+money(cost)+'</b> in premium':'You collect about <b>'+money(-cost)+'</b> in premium'}${hasPerp?' plus the perp exposure':''}, and about ${money(fees,2)} in opening fees.</p>`;
-  t+=`<p style="margin-top:8px">Best case at expiry: <b class="pos">${unlimProfit?'unlimited':money(maxP)}</b>. Worst case: <b class="neg">${unlimLoss?'unlimited':money(maxL)}</b>.${bes.length?' It breaks even near '+bes.map(b=>'<b>'+money(b)+'</b>').join(' and ')+'.':''}</p>`;
-  t+=`<p style="margin-top:8px">If BTC is at <b>${money(tp)}</b> after ${days} day${days===1?'':'s'}${ivs?' with IV '+(ivs>0?'up ':'down ')+Math.abs(Math.round(ivs*100))+' pts':''}, this trade would be <b class="${cls(sc)}">${money(sc)}</b>. Held to expiry at that price it is <b class="${cls(o.exp(tp))}">${money(o.exp(tp))}</b>.</p>`;
+  t+=`<p style="margin-top:8px">Best case at expiry: <b class="pos">${unlimProfit?'unlimited':money(maxP)}</b>. Worst case: <b class="neg">${unlimLoss?'unlimited':money(maxL)}</b>.${bes.length?' It breaks even near '+bes.map(b=>'<b>'+px(b)+'</b>').join(' and ')+'.':''}</p>`;
+  t+=`<p style="margin-top:8px">If ${A.s} is at <b>${px(tp)}</b> after ${days} day${days===1?'':'s'}${ivs?' with IV '+(ivs>0?'up ':'down ')+Math.abs(Math.round(ivs*100))+' pts':''}, this trade would be <b class="${cls(sc)}">${money(sc)}</b>. Held to expiry at that price it is <b class="${cls(o.exp(tp))}">${money(o.exp(tp))}</b>.</p>`;
   t+=`<p style="margin-top:8px">The model puts the chance of finishing in profit at about <b>${(pop*100).toFixed(0)}%</b>. That is a model number from one IV, not a forecast.</p>`;
   if(unlimLoss)t+=`<p style="margin-top:8px" class="neg">Warning: this has unlimited loss. On Derive your margin is set by its portfolio margin engine and you can be liquidated.</p>`;
-  if(hasPerp){const p=L.find(l=>l.type==='perp');const liq=p.dir>0?p.K*(1-1/c.lev):p.K*(1+1/c.lev);t+=`<p style="margin-top:8px" class="note">Perp at ${c.lev}x: rough liquidation about ${money(liq)} (ignores maintenance margin, funding and other legs).</p>`}
+  if(hasPerp){const p=L.find(l=>l.type==='perp');const liq=p.dir>0?p.K*(1-1/c.lev):p.K*(1+1/c.lev);t+=`<p style="margin-top:8px" class="note">Perp at ${c.lev}x: rough liquidation about ${px(liq)} (ignores maintenance margin, funding and other legs).</p>`}
   $('read').innerHTML=t;
 }
 
@@ -356,18 +385,38 @@ function explain(o){
 ['tp','dp','ivs','rg'].forEach(i=>$(i).addEventListener('input',run));
 $('addLeg').onclick=()=>{legs.push(mk('buy','call',r500(num('spot')*1.05),num('size')||1));renderLegs();run()};
 $('clearLegs').onclick=()=>{legs=[];renderLegs();run()};
-$('live').onclick=async()=>{
-  const m=$('liveMsg');m.textContent='Fetching BTC price…';
-  const feeds=[
-    ['CoinGecko','https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd',j=>j.bitcoin.usd],
-    ['Coinbase','https://api.exchange.coinbase.com/products/BTC-USD/stats',j=>+j.last]];
+/* returns true when a price was loaded; a late reply for another coin is ignored */
+async function pullLive(){
+  const a=A,m=$('liveMsg');m.textContent='Fetching '+a.s+' price…';
+  const feeds=[['CoinGecko','https://api.coingecko.com/api/v3/simple/price?ids='+a.g+'&vs_currencies=usd',j=>j[a.g].usd]];
+  if(a.cb)feeds.push(['Coinbase','https://api.exchange.coinbase.com/products/'+a.cb+'/stats',j=>+j.last]);
   for(const [name,url,read] of feeds){
-    try{const r=await fetch(url);if(!r.ok)continue;const p=Math.round(read(await r.json()));if(!(p>0))continue;
-      $('spot').value=p;m.textContent='Live BTC '+money(p)+' loaded ('+name+'). Strikes in your legs did not change.';updModel();run();return}
+    try{const r=await fetch(url);if(!r.ok)continue;let p=+read(await r.json());if(!(p>0))continue;
+      if(a!==A)return false;
+      p=+p.toFixed(dec(p));$('spot').value=p;m.textContent='Live '+a.s+' '+px(p)+' loaded ('+name+'). Implied vol is a starting guess: use the IV shown on Derive.';return true}
     catch(e){}
   }
-  m.textContent='Could not reach the price feed from here. Type the spot price in manually.'
-};
+  if(a===A)m.textContent='Could not get the '+a.s+' price. Type it into the spot box.';
+  return false;
+}
+$('live').onclick=async()=>{if(await pullLive()){updModel();run()}};
+
+let pending=false; /* new coin waiting for a price */
+function startTrade(){
+  if(!(num('spot')>0))return;
+  pending=false;$('tp').value=r500(num('spot')*0.92);
+  loadStrat(STRATS.findIndex(s=>s[0]===(A.perpOnly?'Long perp':'Long put')));
+}
+async function setAsset(sym){
+  A=ASSETS.find(x=>x.s===sym)||ASSETS[0];
+  $('asset').value=A.s;document.querySelectorAll('.sym').forEach(e=>e.textContent=A.s);
+  $('size').value=A.size;$('iv').value=A.iv;$('spot').value='';$('tp').value='';$('ivs').value=0;$('dp').value=0;
+  legs=[];pending=true;renderChips();renderLegs();run();
+  if(await pullLive())startTrade();
+}
+$('asset').innerHTML=ASSETS.map(x=>`<option value="${x.s}">${x.s} · ${x.n}</option>`).join('');
+$('asset').onchange=()=>setAsset($('asset').value);
+$('spot').addEventListener('change',()=>{if(pending)startTrade()});
 document.querySelectorAll('.sw i').forEach(e=>e.onclick=()=>{document.documentElement.style.setProperty('--acc',e.dataset.c);try{localStorage.setItem('dd_acc',e.dataset.c)}catch(x){}});
 try{const a=localStorage.getItem('dd_acc');if(a)document.documentElement.style.setProperty('--acc',a)}catch(x){}
 renderChips();
@@ -375,6 +424,8 @@ renderChips();
 legs=[mk('buy','put',72500,20,'30',''),mk('sell','put',65000,20,'43','')]; // lower IV on the 72.5K put, higher on the 65K put (skew) ≈ the $1.4K/BTC debit in the video
 $('tp').value=68000;
 renderLegs();run();
+const want=(new URLSearchParams(location.search).get('asset')||'').toUpperCase();
+if(want&&want!=='BTC'&&ASSETS.some(x=>x.s===want))setAsset(want);
 </script>
 </body>
 </html>
