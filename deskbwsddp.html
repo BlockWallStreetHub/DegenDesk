@@ -366,6 +366,13 @@ nav .hint{font-size:12.5px !important}
       <div class="vh"><h2>Lending Account Manager</h2><p>Aave V3 on Ethereum, Arbitrum, Base, Optimism and Avalanche, plus Morpho, Euler, Kamino and Jupiter Lend further down the page. Read-only: paste public addresses only, never a seed phrase or private key.</p></div>
       
 
+  <section class="panel" id="totPanel">
+    <h2>Account totals <span class="note" style="font-weight:400">Aave · Instadapp DSA · Euler · your other tracked loans</span></h2>
+    <div class="kpis" id="totKpis"></div>
+    <div id="totOut" style="margin-top:10px;overflow-x:auto"></div>
+    <p class="note" id="totMsg">Add an account below and your totals appear here.</p>
+  </section>
+
   <section class="panel">
     <h2>Accounts to watch</h2>
     <div class="row">
@@ -490,6 +497,24 @@ nav .hint{font-size:12.5px !important}
   <div id="results"></div>
 
   <p class="note">How it reads: health factor and totals come straight from the Aave Pool contract; per-asset balances, liquidation thresholds and prices come from Aave's data provider and price oracle. A liquidation price is the price at which that one asset alone would push health factor to 1.0, with everything else held at today's price. The stress slider moves all non-stablecoin assets down together, which is closer to how a real crash works. Only assets that have a collateral factor on Aave count toward liquidation, and that includes tokens like ARB, OP and AAVE on the networks where Aave lists them. Assets you supplied that have no collateral factor are shown in a separate table. On Ethereum this reads the main Aave V3 market. Price history for the 20 EMA comes from CryptoCompare, with Coinbase as a backup. Morpho, Euler, Kamino and Jupiter Lend cards use each protocol's own data feed; Kamino per-asset liquidation prices and Jupiter health factors are estimates. Not financial advice.</p>
+  <section class="panel" id="spPanel">
+    <h2>Swap profit and loss: debt and collateral swaps</h2>
+    <p class="note">Read from the blockchain for your Aave wallets, Instadapp DSA accounts and Euler wallets listed above. A result appears once you swap out of a coin and back again.</p>
+    <div class="row"><button class="gold" id="spGo">Read my swaps</button><span class="note" id="spMsg"></span></div>
+    <div id="spOut" style="margin-top:10px"></div>
+  </section>
+
+  <section class="panel" id="stPanel">
+    <h2>Swap timing: how simple ETH rules have done</h2>
+    <p class="note">Compares six mechanical rules over the last 180 days with staying in stablecoin debt. These are tests of the past, not advice.</p>
+    <div class="row">
+      <label>Debt size ($)<input id="stSize" type="number" value="10000" style="width:130px"></label>
+      <label>Cost per swap (%)<input id="stCost" type="number" step="0.01" value="0.10" style="width:110px"></label>
+      <button class="gold" id="stGo">Run the test</button><span class="note" id="stMsg"></span>
+    </div>
+    <div id="stOut" style="margin-top:10px"></div>
+  </section>
+
   <section class="panel" id="liqPanel">
     <h2>Liquidation record</h2>
     <p class="note">Watches every account above for an Aave liquidation (Aave V3, including Instadapp DSA accounts). When one happens it sends an alert and keeps a permanent line here: what was seized, what debt it repaid, and the penalty.</p>
@@ -2614,6 +2639,172 @@ else lendRun();
 }
 
 </script>
+<script id="totJs">
+(function(){
+var $=function(i){return document.getElementById(i)};
+var NET={eth:{c:1,n:'Ethereum',rpc:['https://ethereum-rpc.publicnode.com'],ap:'0x2f39d218133afab8f2b819b1066c7e434ad94e9e',wn:'0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2',x:'https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api'},
+ arb:{c:42161,n:'Arbitrum',rpc:['https://arbitrum-one-rpc.publicnode.com','https://arb1.arbitrum.io/rpc'],ap:'0xa97684ead0e402dc232d5a977953df7ecbab3cdb',wn:'0x82af49447d8a07e3bd95bd0d56f35241523fbab1',x:'https://arbitrum.blockscout.com/api'},
+ base:{c:8453,n:'Base',rpc:['https://base-rpc.publicnode.com','https://mainnet.base.org'],ap:'0xe20fcbdbffc4dd138ce8b2e6fbb6cb49777ad64d',wn:'0x4200000000000000000000000000000000000006',x:'https://base.blockscout.com/api'},
+ op:{c:10,n:'Optimism',rpc:['https://optimism-rpc.publicnode.com','https://mainnet.optimism.io'],ap:'0xa97684ead0e402dc232d5a977953df7ecbab3cdb',wn:'0x4200000000000000000000000000000000000006',x:'https://explorer.optimism.io/api'},
+ avax:{c:43114,n:'Avalanche',rpc:['https://avalanche-c-chain-rpc.publicnode.com','https://api.avax.network/ext/bc/C/rpc'],ap:'0xa97684ead0e402dc232d5a977953df7ecbab3cdb',wn:'0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7',x:'https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api'}};
+var BYCHAIN={};Object.keys(NET).forEach(function(k){BYCHAIN[NET[k].c]=k});
+var V3='https://v3.euler.finance/v3',CB='https://api.exchange.coinbase.com/products/';
+var sleep=function(ms){return new Promise(function(r){setTimeout(r,ms)})};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var usd=function(n){return (n<0?'−$':'$')+Math.abs(n).toLocaleString(undefined,{maximumFractionDigits:2})};
+var sg=function(n){return '<span class="'+(n>=0?'ok':'danger')+'">'+(n>=0?'+':'')+usd(n)+'</span>'};
+var when=function(d){return d.toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})};
+var short=function(a){return a.slice(0,6)+'…'+a.slice(-4)};
+var pad=function(a){return a.replace(/^0x/,'').toLowerCase().padStart(64,'0')};
+var isStable=function(s){return /usd|dai|gho|frax/i.test(s)};
+
+async function getJSON(u,o){for(var i=0;i<4;i++){var r=await fetch(u,o);if(r.ok)return r.json();if(r.status!==429)throw new Error(r.status+' from '+new URL(u).host);await sleep(1200*(i+1))}throw new Error('Rate limited by '+new URL(u).host+'. Try again in a minute.')}
+/* batched read-only calls; calls = [method, params] */
+async function batch(net,calls){var out=[];for(var s=0;s<calls.length;s+=30){var part=calls.slice(s,s+30),body=part.map(function(c,i){return{jsonrpc:'2.0',id:i,method:c[0],params:c[1]}}),err,got=null;
+  for(var u=0;u<NET[net].rpc.length*2&&!got;u++){try{var j=await getJSON(NET[net].rpc[u%NET[net].rpc.length],{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});if(!Array.isArray(j))throw new Error('bad reply');j.sort(function(a,b){return a.id-b.id});if(j.some(function(x){return x.error}))throw new Error(j.find(function(x){return x.error}).error.message);got=j.map(function(x){return x.result})}catch(e){err=e;await sleep(400)}}
+  if(!got)throw err;out=out.concat(got)}return out}
+var call=function(to,data){return['eth_call',[{to:to,data:data},'latest']]};
+var big=function(h){return h&&h!=='0x'?BigInt(h):0n};
+var addrOf=function(h){return '0x'+h.slice(-40)};
+function str(h){h=h.slice(2);if(h.length<=64){return decodeURIComponent(h.replace(/(00)+$/,'').replace(/../g,'%$&'))}var n=parseInt(h.slice(64,128),16);return decodeURIComponent(h.slice(128,128+n*2).replace(/../g,'%$&'))}
+
+/* Aave reserve list for one network (cached for the visit) */
+var RES={};
+function reserves(net){return RES[net]||(RES[net]=(async function(){var N=NET[net];
+  var p=await batch(net,[call(N.ap,'0x026b1d5f'),call(N.ap,'0xfca513a8'),call(N.ap,'0xe860accb')]),pool=addrOf(p[0]),oracle=addrOf(p[1]),dp=addrOf(p[2]);
+  var list=(await batch(net,[call(pool,'0xd1946dbc')]))[0].slice(130).match(/.{64}/g).map(function(w){return '0x'+w.slice(-40)});
+  var q=[];list.forEach(function(a){q.push(call(a,'0x95d89b41'),call(a,'0x313ce567'),call(dp,'0xd2493b6c'+pad(a)))});
+  var r=await batch(net,q);
+  return{oracle:oracle,list:list.map(function(a,i){var t=r[i*3+2].slice(2).match(/.{64}/g);return{a:a.toLowerCase(),s:str(r[i*3]),d:Number(big(r[i*3+1])),at:'0x'+t[0].slice(-40),vd:'0x'+t[2].slice(-40)}})}})().catch(function(e){delete RES[net];throw e}))}
+
+/* coins sitting in the wallet itself (only assets Aave lists, so spam tokens never count) */
+var IDLE={};
+async function idle(net,addr){var k=net+':'+addr,c=IDLE[k];if(c&&Date.now()-c.t<60000)return c.v;
+  var R=await reserves(net);var q=R.list.map(function(x){return call(x.a,'0x70a08231'+pad(addr))});q.push(['eth_getBalance',[addr,'latest']]);var r=await batch(net,q);
+  var held=[];R.list.forEach(function(x,i){var n=Number(big(r[i]))/Math.pow(10,x.d);if(n>0)held.push({x:x,n:n})});
+  var nat=Number(big(r[r.length-1]))/1e18,w=R.list.find(function(x){return x.a===NET[net].wn});if(nat>0&&w)held.push({x:w,n:nat});
+  var v=0;if(held.length){var pr=await batch(net,held.map(function(h){return call(R.oracle,'0xb3596f07'+pad(h.x.a))}));held.forEach(function(h,i){v+=h.n*Number(big(pr[i]))/1e8})}
+  IDLE[k]={t:Date.now(),v:v};return v}
+
+var aaveAccts=function(){return (window.DD&&DD.accounts)?DD.accounts():[]};
+var lendAccts=function(){return (window.DD&&DD.lend)?DD.lend():[]};
+var eulerChains=function(net){return net==='all'?['1','8453','42161','43114','56','146']:[String(net)]};
+
+/* ---------- totals ---------- */
+var EU={};
+async function eulerPortfolio(addr,chain){var k=chain+':'+addr,c=EU[k];if(c&&Date.now()-c.t<60000)return c.v;
+  var j=await getJSON(V3+'/accounts/'+addr.toLowerCase()+'/portfolio?chainId='+chain);var pf=((j&&j.data)||j||{}).portfolio||{},v={sup:0,col:0,debt:0};
+  var num=function(x){return parseFloat(x)||0};
+  (pf.borrows||[]).forEach(function(b){v.col+=num(b.totalCollateralValueUsd);v.sup+=num(b.totalCollateralValueUsd);v.debt+=num(b.liabilityValueUsd)});
+  (pf.savings||[]).forEach(function(s){v.sup+=num(s.suppliedValueUsd)});
+  EU[k]={t:Date.now(),v:v};return v}
+var turn=0;
+async function totals(){var me=++turn,rows=[],bad=[],wallets={};
+  aaveAccts().forEach(function(x){var a=x.acc,r=x.res;if(!r){bad.push(a.label+' still loading');return}if(r.error){bad.push(a.label+' could not be read');return}
+    var extra=(r.a.ignored||[]).reduce(function(s,g){return s+g.val},0);
+    rows.push({name:a.label,where:(a.type==='Instadapp DSA'?'Instadapp DSA':'Aave')+' · '+((NET[a.net]||{}).n||a.net),sup:r.a.totalColl+extra,col:r.a.totalColl,debt:r.a.totalDebt,hf:r.a.hf});
+    if(NET[a.net])wallets[a.net+':'+a.addr.toLowerCase()]=a.label});
+  for(var x of lendAccts()){var a=x.acct,label=a.label||a.p;
+    if(a.p==='fluid')continue;
+    if(a.p==='euler'){for(var ch of eulerChains(a.net)){try{var v=await eulerPortfolio(a.addr,ch);if(v.sup||v.debt){rows.push({name:label,where:'Euler · '+((NET[BYCHAIN[ch]]||{}).n||'chain '+ch),sup:v.sup,col:v.col,debt:v.debt});if(BYCHAIN[ch])wallets[BYCHAIN[ch]+':'+a.addr.toLowerCase()]=label}}catch(e){bad.push(label+' (Euler chain '+ch+') could not be read')}}continue}
+    var res=x.res;if(!res||res.err){bad.push(label+(res?' could not be read':' still loading'));continue}
+    (res.pos||[]).forEach(function(p){var s=+p.sup||0,d=+p.bor||0;if(s||d)rows.push({name:label,where:{morpho:'Morpho',kamino:'Kamino',jup:'Jupiter Lend'}[a.p]||a.p,sup:s,col:d>0?s:0,debt:d})})}
+  for(var k of Object.keys(wallets)){var i=k.indexOf(':'),net=k.slice(0,i),ad=k.slice(i+1);try{var w=await idle(net,ad);if(w>0.005)rows.push({name:wallets[k],where:'In wallet · '+NET[net].n,sup:w,col:0,debt:0})}catch(e){bad.push(wallets[k]+' wallet coins on '+NET[net].n+' could not be read')}}
+  if(me!==turn)return;
+  var T=rows.reduce(function(t,r){t.sup+=r.sup;t.col+=r.col;t.debt+=r.debt;return t},{sup:0,col:0,debt:0});
+  var kp=function(l,v){return '<div class="kpi"><small>'+l+'</small><div class="v">'+v+'</div></div>'};
+  $('totKpis').innerHTML=rows.length?kp('Full account balance',usd(T.sup))+kp('Collateral value',usd(T.col))+kp('Debt balance',usd(T.debt))+kp('Net value',usd(T.sup-T.debt)):'';
+  $('totOut').innerHTML=rows.length?'<table><tr><th>Account</th><th>Where</th><th>Balance</th><th>Collateral</th><th>Debt</th><th>Net</th></tr>'+rows.map(function(r){return '<tr><td>'+esc(r.name)+'</td><td>'+esc(r.where)+'</td><td>'+usd(r.sup)+'</td><td>'+usd(r.col)+'</td><td>'+usd(r.debt)+'</td><td>'+usd(r.sup-r.debt)+'</td></tr>'}).join('')+'</table>':'';
+  $('totMsg').innerHTML=bad.length?'<span class="danger">Totals are incomplete: '+esc(bad.join('; '))+'.</span>':(rows.length?'Balance = everything supplied plus Aave-listed coins sitting in those wallets. Net = balance minus debt.':'Add an account below and your totals appear here.')}
+var deb;function later(){clearTimeout(deb);deb=setTimeout(function(){totals().catch(function(e){$('totMsg').textContent='Could not add up totals: '+e.message})},1500)}
+['dd:refresh','dd:cards','dd:lend'].forEach(function(ev){document.addEventListener(ev,later)});later();
+
+/* ---------- swaps ---------- */
+function meta(s,extra){var base={WETH:'ETH','WETH.e':'ETH',wstETH:'ETH',weETH:'ETH',rETH:'ETH',cbETH:'ETH',WBTC:'BTC','WBTC.e':'BTC',cbBTC:'BTC','BTC.b':'BTC',tBTC:'BTC',WAVAX:'AVAX',sAVAX:'AVAX'}[s]||s;
+  return{s:s,stable:isStable(s),cb:isStable(s)?null:base+'-USD',approx:/^(wstETH|weETH|rETH|cbETH|sAVAX)$/.test(s),d:extra}}
+/* events: {tx,time,type,asset,n}. Returns debt and collateral swaps. */
+function findSwaps(ev,M){var tx={},out=[];ev.forEach(function(e){(tx[e.tx]=tx[e.tx]||[]).push(e)});
+  Object.keys(tx).forEach(function(h){var sum={};tx[h].forEach(function(e){var k=e.type+'|'+e.asset;sum[k]=(sum[k]||0)+e.n});
+    var of=function(t){return Object.keys(sum).filter(function(k){return k.indexOf(t+'|')===0}).map(function(k){return{a:k.slice(t.length+1),n:sum[k]}})};
+    var b=of('borrow'),r=of('repay'),w=of('withdraw'),d=of('deposit'),hit=null;
+    if(b.length&&r.length&&b[0].a!==r[0].a){var dust=d.find(function(x){return x.a===b[0].a});hit={kind:'Debt',from:r[0].a,to:b[0].a,outAmt:r[0].n,inAmt:b[0].n-(dust?dust.n:0)}}
+    else if(w.length&&d.length&&w[0].a!==d[0].a&&!b.length&&!r.length)hit={kind:'Collateral',from:w[0].a,to:d[0].a,outAmt:w[0].n,inAmt:d[0].n};
+    if(!hit)return;hit.hash=h;hit.time=new Date(tx[h][0].time);var F=M[hit.from],T=M[hit.to];
+    if(F&&T&&F.stable!==T.stable){hit.vol=F.stable?T:F;hit.volKey=F.stable?hit.to:hit.from;hit.units=F.stable?hit.inAmt:hit.outAmt;hit.usd=F.stable?hit.outAmt:hit.inAmt;hit.price=hit.usd/hit.units;
+      hit.buy=hit.kind==='Debt'?!F.stable:!!F.stable}
+    hit.names=(F?F.s:'?')+' → '+(T?T.s:'?');out.push(hit)});
+  return out.sort(function(a,b){return a.time-b.time})}
+/* first in, first out. A debt trade opens by borrowing the coin; a collateral trade can open either way. */
+function match(swaps){var lots={},trips=[];swaps.forEach(function(s){if(!s.price||!(s.units>0))return;var k=s.kind+'|'+s.volKey,q=lots[k]||(lots[k]=[]),left=s.units;
+    while(q.length&&q[0].s.buy!==s.buy&&left>s.units*0.01){var o=q[0],m=Math.min(o.left,left),sell=s.buy?o.s:s,buy=s.buy?s:o.s;
+      trips.push({kind:s.kind,coin:s.vol.s,units:m,o:o.s,c:s,sell:sell.price,buy:buy.price,net:(sell.price-buy.price)*m});o.left-=m;left-=m;if(o.left<=o.s.units*0.01)q.shift()}
+    if(left>s.units*0.01&&(!q.length||q[0].s.buy===s.buy)&&!(s.kind==='Debt'&&s.buy))q.push({s:s,left:left})});
+  var open=[];Object.keys(lots).forEach(function(k){lots[k].forEach(function(o){open.push(o)})});return{trips:trips,open:open}}
+
+async function aaveEvents(net,addr){var R=await reserves(net),map={},M={};R.list.forEach(function(x){var k=x.a;M[k]=meta(x.s);map[x.at.toLowerCase()]={k:k,d:x.d,debt:false};map[x.vd.toLowerCase()]={k:k,d:x.d,debt:true}});
+  var ev=[],Z='0x0000000000000000000000000000000000000000',full=true;
+  for(var page=1;page<=10;page++){var j=await getJSON(NET[net].x+'?module=account&action=tokentx&address='+addr+'&page='+page+'&offset=1000&sort=asc');
+    if(!Array.isArray(j.result)){if(/no (token )?(transfers|transactions)/i.test(j.message||''))break;throw new Error(NET[net].n+' history: '+(j.message||'not available'))}
+    if(!j.result.length&&page===1)break;
+    j.result.forEach(function(t){var m=map[String(t.contractAddress).toLowerCase()];if(!m)return;var to=t.to.toLowerCase(),from=t.from.toLowerCase(),type=null;
+      if(from===Z&&to===addr)type=m.debt?'borrow':'deposit';else if(to===Z&&from===addr)type=m.debt?'repay':'withdraw';
+      if(type)ev.push({tx:t.hash,time:+t.timeStamp*1000,type:type,asset:m.k,n:Number(t.value)/Math.pow(10,m.d)})});
+    if(j.result.length<1000)break;if(page===10)full=false;await sleep(300)}
+  return{ev:ev,M:M,full:full}}
+var VM={};
+async function eulerEvents(chain,addr){var raw=[],cur='';
+  for(var p=0;p<40;p++){var j=await getJSON(V3+'/activity/accounts/'+addr+'/events?chainId='+chain+'&category=borrowing%2Clending%2Cliquidations&eventType=borrow%2Cdeposit%2Cliquidation%2Cpull_debt%2Crepay%2Cwithdraw&limit=100'+cur);raw=raw.concat(j.data||[]);if(!j.meta||!j.meta.hasMore||!j.meta.nextCursor)break;cur='&cursor='+encodeURIComponent(j.meta.nextCursor)}
+  if(!raw.length)return{ev:[],M:{},full:true};
+  var net=BYCHAIN[chain];if(!net)throw new Error('Euler swaps on chain '+chain+' are not supported yet');
+  var ev=[],M={};
+  for(var e of raw){var v=e.vault.toLowerCase(),key=net+v,i=VM[key];
+    if(!i){var asset=addrOf((await batch(net,[call(v,'0x38d52e0f')]))[0]),r=await batch(net,[call(asset,'0x95d89b41'),call(asset,'0x313ce567')]);i=VM[key]={a:asset.toLowerCase(),s:str(r[0]),d:Number(big(r[1]))}}
+    var q=(e.assets||[]).find(function(x){return x.kind==='assets'});if(!q)continue;M[i.a]=meta(i.s);
+    ev.push({tx:e.txHash,time:e.timestamp,type:e.type,asset:i.a,n:Number(q.amountRaw)/Math.pow(10,i.d)})}
+  return{ev:ev,M:M,full:p<40}}
+async function minute(pair,t){var s=Math.floor(t/60000)*60;var j=await getJSON(CB+pair+'/candles?granularity=60&start='+new Date((s-300)*1000).toISOString()+'&end='+new Date((s+60)*1000).toISOString());await sleep(130);if(!j.length)return null;j.sort(function(a,b){return Math.abs(a[0]-s)-Math.abs(b[0]-s)});return j[0][4]}
+
+$('spGo').onclick=async function(){var btn=this,msg=$('spMsg');btn.disabled=true;$('spOut').innerHTML='';
+  var jobs=[],seen={};
+  aaveAccts().forEach(function(x){var a=x.acc;if(NET[a.net])jobs.push({label:a.label,where:(a.type==='Instadapp DSA'?'DSA':'Aave')+' · '+NET[a.net].n,ex:'aave',net:a.net,addr:a.addr.toLowerCase()})});
+  lendAccts().forEach(function(x){var a=x.acct;if(a.p==='euler')eulerChains(a.net).forEach(function(c){if(BYCHAIN[c])jobs.push({label:a.label||'Euler',where:'Euler · '+NET[BYCHAIN[c]].n,ex:'euler',chain:c,net:BYCHAIN[c],addr:a.addr.toLowerCase()})})});
+  if(!jobs.length){msg.textContent='Add an Aave or Euler account first.';btn.disabled=false;return}
+  var swaps=[],trips=[],open=[],bad=[];
+  for(var J of jobs){var id=J.ex+J.net+J.addr;if(seen[id])continue;seen[id]=1;msg.textContent='Reading '+J.label+' ('+J.where+')…';
+    try{var d=J.ex==='aave'?await aaveEvents(J.net,J.addr):await eulerEvents(J.chain,J.addr);if(!d.full)bad.push(J.label+' '+J.where+': history too long, newest part missing');
+      var sw=findSwaps(d.ev,d.M);sw.forEach(function(s){s.J=J});var m=match(sw);m.trips.forEach(function(t){t.J=J});m.open.forEach(function(o){o.J=J});swaps=swaps.concat(sw);trips=trips.concat(m.trips);open=open.concat(m.open)}
+    catch(e){bad.push(J.label+' '+J.where+': '+e.message)}}
+  var priced=swaps.filter(function(s){return s.price&&!s.vol.approx}).slice(-60);var i=0,cost=0,vol=0;
+  for(var s of priced){msg.textContent='Checking market prices '+(++i)+' of '+priced.length+'…';try{s.mkt=await minute(s.vol.cb,+s.time);if(s.mkt){s.cost=(s.buy?s.price-s.mkt:s.mkt-s.price)*s.units;cost+=s.cost;vol+=s.usd}}catch(e){}}
+  var tick={};for(var o of open){if(o.s.vol.approx)continue;var p=o.s.vol.cb;if(!(p in tick)){try{tick[p]=+(await getJSON(CB+p+'/ticker')).price}catch(e){tick[p]=null}}}
+  if(vol>0&&cost>0)$('stCost').value=(cost/vol*100).toFixed(2);
+  var net=trips.reduce(function(a,t){return a+t.net},0),won=trips.filter(function(t){return t.net>0}).length;
+  var kp=function(l,v){return '<div class="kpi"><small>'+l+'</small><div class="v">'+v+'</div></div>'};
+  var h='<div class="kpis">'+kp('Closed swap trades',sg(net))+kp('Won / lost',won+' / '+(trips.length-won))+kp('Swaps found',swaps.length)+kp('Cost vs Coinbase price',vol?usd(cost):'—')+'</div>';
+  if(open.length)h+='<h3>Still open</h3><table><tr><th>Account</th><th>Type</th><th>Position</th><th>Opened at</th><th>Now</th><th>Unrealized</th></tr>'+open.map(function(o){var s=o.s,now=s.vol.approx?null:tick[s.vol.cb],u=now?(s.buy?now-s.price:s.price-now)*o.left:null;return '<tr><td>'+esc(o.J.label)+'</td><td>'+s.kind+'</td><td>'+(s.buy?'Bought ':'Sold ')+o.left.toFixed(4)+' '+esc(s.vol.s)+'</td><td>'+usd(s.price)+'</td><td>'+(now?usd(now):'—')+'</td><td>'+(u==null?'—':sg(u))+'</td></tr>'}).join('')+'</table>';
+  if(trips.length)h+='<h3>Closed trades</h3><div style="overflow-x:auto"><table><tr><th>Closed</th><th>Account</th><th>Type</th><th>Amount</th><th>Sold at</th><th>Bought at</th><th>Result</th></tr>'+trips.sort(function(a,b){return b.c.time-a.c.time}).map(function(t){return '<tr><td>'+when(t.c.time)+'</td><td>'+esc(t.J.label)+' · '+esc(t.J.where)+'</td><td>'+t.kind+'</td><td>'+t.units.toFixed(4)+' '+esc(t.coin)+'</td><td>'+usd(t.sell)+'</td><td>'+usd(t.buy)+'</td><td>'+sg(t.net)+'</td></tr>'}).join('')+'</table></div>';
+  if(swaps.length)h+='<h3>Every swap</h3><div style="overflow-x:auto"><table><tr><th>When</th><th>Account</th><th>Type</th><th>From → To</th><th>Your price</th><th>Coinbase</th><th>Cost</th></tr>'+swaps.slice().sort(function(a,b){return b.time-a.time}).map(function(s){return '<tr><td>'+when(s.time)+'</td><td>'+esc(s.J.label)+' · '+esc(s.J.where)+'</td><td>'+s.kind+'</td><td>'+esc(s.names)+'</td><td>'+(s.price?usd(s.price):'—')+'</td><td>'+(s.mkt?usd(s.mkt):'—')+'</td><td>'+(s.cost!=null?usd(s.cost):'—')+'</td></tr>'}).join('')+'</table></div>';
+  h+='<p class="note">Results are before borrow interest. Aave amounts include small accrued interest, so treat them as close estimates. Swaps between two coins that are not stablecoins are listed but not scored.</p>';
+  $('spOut').innerHTML=h;msg.innerHTML=bad.length?'<span class="danger">Incomplete: '+esc(bad.join('; '))+'</span>':'Done '+new Date().toLocaleTimeString()+'.';btn.disabled=false};
+
+/* ---------- timing test ---------- */
+var ema=function(a,n){var e=a[0],k=2/(n+1);return a.map(function(v){return e=v*k+e*(1-k)})};
+function rsi(a){var u=0,d=0;return a.map(function(v,i){if(!i)return 50;var c=v-a[i-1],w=Math.min(i,14);u+=(Math.max(c,0)-u)/w;d+=(Math.max(-c,0)-d)/w;return d?100-100/(1+u/d):100})}
+var cross=function(f,s){return function(c){var a=ema(c,f),b=ema(c,s);return a.map(function(v,i){return v<b[i]?1:0})}};
+var band=function(hi,lo){return function(c){var s=0;return rsi(c).map(function(v){if(v>hi)s=1;else if(v<lo)s=0;return s})}};
+var RULES=[['EMA 5/21, 1-hour',3600,cross(5,21)],['EMA 20/50, 1-hour',3600,cross(20,50)],['EMA 5/21, 4-hour',14400,cross(5,21)],['EMA 20/50, 4-hour',14400,cross(20,50)],['RSI 70/45, 1-hour',3600,band(70,45)],['RSI 65/45, 4-hour',14400,band(65,45)]];
+function test(k,st,from,to,cost){var p=0,n=0,prev=0;for(var i=from;i<to;i++){var s=st[i-1];if(s!==prev){p-=cost;n++;prev=s}if(s)p+=(k[i-1].c-k[i].c)/k[i-1].c}return{p:p,n:n}}
+$('stGo').onclick=async function(){var btn=this;btn.disabled=true;$('stMsg').textContent='Loading 180 days of ETH prices…';
+  try{var end=Math.floor(Date.now()/1000),map=new Map();for(var a=end-180*86400;a<end;a+=3600*300){var j=await getJSON(CB+'ETH-USD/candles?granularity=3600&start='+new Date(a*1000).toISOString()+'&end='+new Date(Math.min(end,a+3600*299)*1000).toISOString());j.forEach(function(c){map.set(c[0],{t:c[0],c:c[4]})});await sleep(160)}
+    var h=Array.from(map.values()).sort(function(x,y){return x.t-y.t}),size=+$('stSize').value||0,cost=(+$('stCost').value||0)/100;
+    var rows=RULES.map(function(R){var k=[];h.forEach(function(c){var t=c.t-c.t%R[1],l=k[k.length-1];if(l&&l.t===t)l.c=c.c;else k.push({t:t,c:c.c})});if(k.length&&k[k.length-1].t+R[1]>end)k.pop();var st=R[2](k.map(function(x){return x.c})),a=60,m=Math.floor((a+k.length)/2);
+      return{n:R[0],now:st[st.length-1],all:test(k,st,a+1,k.length,cost),e:test(k,st,a+1,m,cost),l:test(k,st,m,k.length,cost)}}).sort(function(x,y){return y.all.p-x.all.p});
+    var solid=rows.filter(function(r){return r.e.p>0&&r.l.p>0});
+    $('stOut').innerHTML='<p><b>'+(solid.length?solid[0].n+' made money in both halves and now says: owe '+(solid[0].now?'ETH':'stablecoin'):'No rule made money in both halves. Treat every signal below as weak.')+'</b></p><div style="overflow-x:auto"><table><tr><th>Rule</th><th>Says now</th><th>180 days</th><th>Older half</th><th>Recent half</th><th>Swaps</th></tr>'+rows.map(function(r){return '<tr><td>'+r.n+'</td><td>'+(r.now?'Owe ETH':'Owe stablecoin')+'</td><td>'+sg(r.all.p*size)+'</td><td>'+sg(r.e.p*size)+'</td><td>'+sg(r.l.p*size)+'</td><td>'+r.all.n+'</td></tr>'}).join('')+'</table></div><p class="note">After swap cost, not counting borrow interest. Owing ETH loses money when ETH rises and can push you toward liquidation.</p>';
+    $('stMsg').textContent='Done '+new Date().toLocaleTimeString()+'.'}catch(e){$('stMsg').textContent='Could not run: '+e.message}btn.disabled=false};
+window.__ddSwap={findSwaps:findSwaps,match:match,meta:meta};
+})();
+</script>
 <script id="lendJs">
 (function(){
 'use strict';
@@ -2725,7 +2916,7 @@ function eulerOne(a,chain){
 }
 function euler(a){
   if(!/^0x[0-9a-fA-F]{40}$/.test(a.addr))return Promise.reject(new Error('Not a valid 0x address'));
-  var chains=a.net==='all'?EUL.slice(1,6).map(function(n){return n[0]}):[a.net];
+  var chains=a.net==='all'?EUL.slice(0,6).map(function(n){return n[0]}):[a.net];
   var res=[],errs=0,lastE=null,p=Promise.resolve();
   chains.forEach(function(c,i){p=p.then(function(){return new Promise(function(r){setTimeout(r,i?350:0)})}).then(function(){return eulerOne(a,c)}).then(function(o){res=res.concat(o)},function(e){errs++;lastE=e})});
   return p.then(function(){if(errs===chains.length&&lastE)throw lastE;return res});
