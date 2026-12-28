@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><script src="cc-fallback-bwsddp.js"></script>
 <link rel="icon" type="image/png" href="degendesk-favicon.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -655,7 +655,8 @@ function scan(){
     var failed=0,total=tA.length+tB.length,doneN=0;
     function tick(){doneN++;$('prog').style.width=(doneN/total*100)+'%';say('Reading charts: '+doneN+' of '+total+(tB.length?' (stock tokens load at a steady pace, about a minute or two)':''))}
     rhRun={};dayRun={};
-    return Promise.all([pool(tA,6,tick),pool(tB,3,tick)]).then(function(){
+    var fast=pool(tA,6,tick).then(function(){if(tB.length){buildRows(toks);render()}});   /* show crypto setups while stock tokens are still loading */
+    return Promise.all([fast,pool(tB,3,tick)]).then(function(){
       buildRows(toks);
       toks.forEach(function(t){if(!Object.keys(t.data).length)failed++});
       lastScan=Date.now();

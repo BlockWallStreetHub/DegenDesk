@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><script src="cc-fallback-bwsddp.js"></script>
 <meta charset="utf-8">
 <script>/* members only: same access check as the Desk */
 (function(){try{var a=JSON.parse(localStorage.getItem('dd_access')||'null');if(a&&a.exp&&Date.now()<((a.exp.length>10&&a.exp.indexOf('T')>-1)?Date.parse(a.exp):Date.parse(a.exp+'T23:59:59-06:00')))return}catch(e){}document.documentElement.style.display='none';location.replace('index.html')})();</script>
@@ -168,7 +168,7 @@ details summary{cursor:pointer;color:var(--ta)}
       <summary>Data sources and settings</summary>
       <div class="note" style="margin-top:10px">
         Live: Coinbase WebSocket (BTC-USD ticks) plus CoinGecko and CryptoCompare polling every 30 seconds for the other currencies.<br>
-        History: CryptoCompare daily closes of BTC in each currency, back to Jan 2014 where available. If a currency is not available there, the tool builds it from BTC/USD (CryptoCompare or Blockchain.com) multiplied by daily ECB exchange rates from Frankfurter, and labels it "USD x FX".<br>
+        History: BTC/USD daily closes from CryptoCompare, or Bitstamp when it does not answer, back to Jan 2014. Other currencies are BTC/USD multiplied by exchange rates and labelled "USD x FX": daily ECB rates from Frankfurter, or monthly rates from March 2024 for currencies the ECB does not publish.<br>
         Free sources are rate limited. If loading stalls, wait a minute or paste a free CryptoCompare API key here:
         <input type="text" id="ccKey" placeholder="CryptoCompare API key (optional)" style="width:300px;margin-left:6px">
         <button class="btn" id="keySave">Save</button><br>
@@ -239,7 +239,24 @@ function usdFallback(){
     });
   });
 }
+/* Currencies the ECB does not publish (NGN, GHS, KES...): one rate a month from March 2024 */
+var fxSnap={};
+function fxSnapshot(d){
+  return fxSnap[d]||(fxSnap[d]=getJSON('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@'+d+'/v1/currencies/usd.min.json',20000).catch(function(){return null;}));
+}
+function fxMonthly(sym){
+  var days=[],now=new Date(),t=new Date(Date.UTC(2024,2,2));
+  while(t<now){days.push(t.toISOString().slice(0,10));t.setUTCMonth(t.getUTCMonth()+1);}
+  return Promise.all(days.map(fxSnapshot)).then(function(a){
+    var out=[];a.forEach(function(j,i){var v=j&&j.usd&&j.usd[sym.toLowerCase()];if(v>0)out.push([Date.parse(days[i]),v]);});
+    if(!out.length)throw new Error('no FX data');
+    return out;
+  });
+}
 function fxSeries(sym){
+  return ecbSeries(sym).then(function(a){return a.length?a:fxMonthly(sym);},function(){return fxMonthly(sym);});
+}
+function ecbSeries(sym){
   var y0=2014,y1=new Date().getUTCFullYear(),jobs=[];
   for(var y=y0;y<=y1;y++){(function(y){jobs.push(getJSON('https://api.frankfurter.dev/v1/'+y+'-01-01..'+y+'-12-31?base=USD&symbols='+sym,20000).then(function(j){
     return Object.keys(j.rates||{}).map(function(d){return [Date.parse(d),j.rates[d][sym]];});
@@ -462,7 +479,7 @@ function updatePerf(){
     var inSel=S.sel.indexOf(r.c)>=0;
     return '<tr style="'+(inSel?'':'opacity:.6')+'"><td><span style="color:'+(inSel?colorFor(r.c):'inherit')+'">'+r.c+'</span> <span style="color:var(--tm);font-family:var(--sans)">'+NAME[r.c]+'</span></td><td>'+fmt(r.p0)+' <span style="color:var(--tm)">'+fmtDate(r.t0)+'</span></td><td>'+fmt(r.p1)+'</td><td>'+(r.mult>=10?r.mult.toFixed(1):r.mult.toFixed(2))+'x</td><td>'+(r.cagr==null?'—':pct(r.cagr))+'</td><td style="color:'+(r.cvb>=0?'var(--ok)':'var(--dn)')+'">'+pct(r.cvb)+'</td><td style="color:var(--tm)">'+(r.src||'')+'</td></tr>';
   }).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--tm)">Waiting for history and live prices...</td></tr>';
-  var best=null,worst=null;rows.forEach(function(r){if(r.c==='USD')return;if(!best||r.cvb>best.cvb)best=r;if(!worst||r.cvb<worst.cvb)worst=r;});
+  var best=null,worst=null;rows.forEach(function(r){if(r.c==='USD'||r.t0>Math.max(rs,START)+60*DAY)return;if(!best||r.cvb>best.cvb)best=r;if(!worst||r.cvb<worst.cvb)worst=r;});
   $('#stBest').textContent=best?best.c+' '+pct(best.cvb):'—';
   $('#stWorst').textContent=worst?worst.c+' '+pct(worst.cvb):'—';
   $('#stLoaded').textContent=Object.keys(S.hist).length+' / '+CUR.length;
@@ -478,7 +495,9 @@ function updateLegend(){
   var fx=S.sel.filter(function(c){return S.src[c]==='USD x FX';});
   var n=[];
   if(errs.length)n.push('Could not load '+errs.join('; ')+'. Free data sources are rate limited: wait a minute and click the currency again, or add an API key under Data Sources.');
-  if(fx.length)n.push(fx.join(', ')+' built from BTC/USD x daily ECB exchange rates.');
+  if(fx.length)n.push(fx.join(', ')+' built from BTC/USD x exchange rates.');
+  var late=S.sel.filter(function(c){return S.hist[c]&&S.hist[c][0][0]>START+60*DAY;});
+  if(late.length)n.push(late.join(', ')+': history starts in '+fmtDate(S.hist[late[0]][0][0]).slice(0,4)+', so do not compare growth with the longer lines.');
   n.push({index:'Index mode: every line starts at 100, so a line at 5,000 means BTC is up 50x in that currency.',price:'Price mode: price of 1 BTC in each currency. Currencies with huge numbers (JPY, KRW, IDR) will dwarf the rest, so switch to Index to compare.',sats:'Sats mode: how many satoshis one unit of each currency buys. Falling lines are currencies losing ground to Bitcoin.'}[S.mode]);
   $('#chartNote').innerHTML=n.join('<br>');
 }

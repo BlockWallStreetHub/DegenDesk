@@ -367,12 +367,14 @@ function loadRH(){
   if(RH.busy)return;RH.busy=true;
   var base=$('stxt').innerHTML;
   var out=[],seen={};
-  findNet().then(function(net){
+  Promise.resolve('robinhood').then(function(net){
     RH.net=net;
     function pg(n){
       if(n>10)return Promise.resolve();
       var u=GT+'/networks/'+net+'/pools?include=base_token,quote_token,dex&page='+n+'&sort=h24_volume_usd_desc';
-      return gj(u).catch(function(){return gj(GT+'/networks/'+net+'/pools?include=base_token,quote_token,dex&page='+n)}).then(function(j){
+      var wait=function(ms){return new Promise(function(r){setTimeout(r,ms)})};
+      return gj(u).catch(function(){return wait(20000).then(function(){return gj(GT+'/networks/'+net+'/pools?include=base_token,quote_token,dex&page='+n)})})
+        .catch(function(e){if(out.length)return {data:[]};throw e}).then(function(j){
         var d=(j&&j.data)||[],inc=(j&&j.included)||[],idx={};
         inc.forEach(function(x){idx[x.type+':'+x.id]=x.attributes||{}});
         if(!d.length)return;
@@ -394,7 +396,7 @@ function loadRH(){
             outlier:false,rewTok:[],stock:stock,src:'GeckoTerminal',url:'https://www.geckoterminal.com/'+net+'/pools/'+addr});
         });
         if(d.length<20)return;
-        return new Promise(function(r){setTimeout(r,350)}).then(function(){return pg(n+1)});
+        return wait(2300).then(function(){return pg(n+1)});
       });
     }
     return pg(1);
