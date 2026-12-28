@@ -358,8 +358,15 @@ $('addLeg').onclick=()=>{legs.push(mk('buy','call',r500(num('spot')*1.05),num('s
 $('clearLegs').onclick=()=>{legs=[];renderLegs();run()};
 $('live').onclick=async()=>{
   const m=$('liveMsg');m.textContent='Fetching BTC price…';
-  try{const r=await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd');const j=await r.json();const p=Math.round(j.bitcoin.usd);$('spot').value=p;m.textContent='Live BTC '+money(p)+' loaded (CoinGecko). Strikes in your legs did not change.';updModel();run()}
-  catch(e){m.textContent='Could not reach the price feed from here. Type the spot price in manually.'}
+  const feeds=[
+    ['CoinGecko','https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd',j=>j.bitcoin.usd],
+    ['Coinbase','https://api.exchange.coinbase.com/products/BTC-USD/stats',j=>+j.last]];
+  for(const [name,url,read] of feeds){
+    try{const r=await fetch(url);if(!r.ok)continue;const p=Math.round(read(await r.json()));if(!(p>0))continue;
+      $('spot').value=p;m.textContent='Live BTC '+money(p)+' loaded ('+name+'). Strikes in your legs did not change.';updModel();run();return}
+    catch(e){}
+  }
+  m.textContent='Could not reach the price feed from here. Type the spot price in manually.'
 };
 document.querySelectorAll('.sw i').forEach(e=>e.onclick=()=>{document.documentElement.style.setProperty('--acc',e.dataset.c);try{localStorage.setItem('dd_acc',e.dataset.c)}catch(x){}});
 try{const a=localStorage.getItem('dd_acc');if(a)document.documentElement.style.setProperty('--acc',a)}catch(x){}
