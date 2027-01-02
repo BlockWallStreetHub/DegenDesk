@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="cc-fallback-bwsddp.js"></script>
+<link rel="icon" type="image/png" href="degendesk-favicon.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Signal Portfolio | BWS Desk</title>
+<meta name="description" content="Track the Scalp Scanner signals you actually traded: your price, size, leverage and profit or loss.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="My Signal Portfolio | Degen Desk">
+<meta property="og:description" content="Track the signals you actually traded: your price, size, leverage and profit or loss.">
+<meta property="og:url" content="https://degendesk.blockwallstreet.biz/signalportfoliobwsddp.html">
+<meta property="og:image" content="https://degendesk.blockwallstreet.biz/signalportfolio-og-bwsddp.png">
+<meta name="twitter:card" content="summary_large_image">
+<script>
+/* PAID MEMBERS AND OWNER ONLY. Same gate as Peer Cash: index.html writes dd_access = {h, exp, tier}.
+   tier "paid" (30-day code) or "owner" opens the page. Any other valid code sees the lock screen. No code goes to the front page. */
+(function(){
+  var g={ok:false,why:'none',tier:''};
+  function parse(e){return (e.length>10&&e.indexOf('T')>-1)?Date.parse(e):Date.parse(e+'T23:59:59-06:00')}
+  try{
+    var a=JSON.parse(localStorage.getItem('dd_access')||'null');
+    if(a&&a.exp&&Date.now()<parse(a.exp)){
+      if(a.tier==='paid'||a.tier==='owner'){g.ok=true;g.why=a.tier;g.tier=a.tier}
+      else g.why=a.tier?'free':'old';
+    }
+  }catch(e){}
+  window.__scGate=g;
+  if(g.why==='none'){document.documentElement.style.display='none';location.replace('index.html')}
+})();
+</script>
+<style>
+:root{
+  --bg:#070D1B; --panel:#0B1429; --panel2:#101B38; --line:#1F2D52; --text:#E6ECFA; --muted:#8E9BC0; --gold:#35F0FF; --steel:#C4CEEA; --link:#8CF7FF;
+  --ok:#5FD39A; --warn:#F5B84B; --danger:#FF6B7D;
+  --mono:"DM Mono",Consolas,"Cascadia Mono","Courier New",monospace;
+  --sans:"Inter","Segoe UI Variable","Segoe UI",system-ui,sans-serif;
+}
+:root[data-theme="gold"]{--gold:#E8B84A;--link:#F3D58A}
+:root[data-theme="violet"]{--gold:#A07CFF;--link:#C9B6FF}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--sans)}
+a{color:var(--link)}
+.top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:#0a1226;position:sticky;top:0;z-index:5}
+.top a{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;border-radius:12px;border:1px solid #3a4a80;background:#111a33;color:#e8ecf7;text-decoration:none;font-weight:700}
+.top a:hover{border-color:var(--gold)}
+.top a.home{background:var(--gold);color:#04121a;border-color:var(--gold)}
+.top .ttl{margin-left:auto;color:var(--muted);font-size:13px}
+header,main{max-width:1240px;margin:auto;padding:0 18px}
+header{padding-top:24px}
+h1{margin:0;font-size:26px;letter-spacing:.04em;text-transform:uppercase}
+h1 b{color:var(--gold)}
+.sub{color:var(--muted);margin:6px 0 0;max-width:820px}
+.tag{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;border:1px solid var(--gold);color:var(--gold);font-size:11px;letter-spacing:.1em;vertical-align:middle}
+main{padding-bottom:90px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
+.card h2{margin:0 0 12px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--link)}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+input,select,button{font:inherit;color:var(--text)}
+input[type=text],input[type=number],select{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;outline:none;font-size:15px;min-height:44px}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--gold)}
+input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px;align-items:end}
+.btn{background:var(--gold);color:#04121a;border:0;border-radius:10px;min-height:44px;padding:0 18px;font-weight:800;cursor:pointer}
+.btn.sec{background:transparent;color:var(--link);border:1px solid var(--gold)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.mut{color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+.status{min-height:20px;margin-top:8px;font-size:13px}
+.err{color:var(--danger)}.ok{color:var(--ok)}
+.warn{border:1px solid #6d5a1c;background:#1d1a0d;color:#f1d98a;border-radius:10px;padding:10px 12px;font-size:13px;margin-top:12px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--steel);min-height:44px}
+.chk input{width:20px;height:20px}
+.mono{font-family:var(--mono)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:980px;font-size:13.5px}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel2);color:var(--muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;user-select:none}
+th:first-child,td:first-child{text-align:left}
+td.l,th.l{text-align:left}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#0f1a36}
+tbody tr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.sd{font-weight:800}.sd.L{color:var(--ok)}.sd.S{color:var(--danger)}
+.bar{display:inline-block;width:56px;height:8px;border-radius:5px;background:var(--line);vertical-align:middle;margin-right:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold)}
+.badge{display:inline-block;padding:1px 9px;border-radius:999px;font-size:11px;border:1px solid var(--line);color:var(--muted)}
+.badge.g{color:var(--ok);border-color:#1f6a43}.badge.y{color:var(--warn);border-color:#6d5a1c}.badge.b{color:var(--gold);border-color:var(--gold)}.badge.r{color:var(--danger);border-color:#7a2d36}
+.prog{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+.empty{padding:22px;text-align:center;color:var(--muted)}
+.alog{display:grid;gap:8px}
+.alog div{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--panel2);font-size:13.5px}
+.alog small{color:var(--muted);display:block}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.kv div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.kv small{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.kv b{font-size:16px}
+.modal{position:fixed;inset:0;background:rgba(3,7,16,.84);display:none;align-items:flex-start;justify-content:center;padding:16px;z-index:20;overflow:auto}
+.modal.on{display:flex}
+.modal .box{background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:20px;max-width:760px;width:100%;margin:20px 0}
+.modal h3{margin:0 0 4px}
+.modal ul{margin:8px 0;padding-left:20px;color:var(--steel)}
+.tfgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
+.tfgrid>div{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel2);font-size:13px}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center;color:var(--link)}
+.hidden{display:none!important}
+.sr{position:absolute;left:-9999px}
+.star{background:none;border:0;cursor:pointer;font-size:18px;min-width:32px;min-height:32px;color:var(--muted);padding:0 4px;vertical-align:middle}
+.star.on{color:var(--warn)}
+.wc{cursor:pointer}
+.wc:hover{background:#0f1a36}
+.lock{max-width:640px;margin:60px auto;text-align:center;padding:0 18px}
+.lock h2{font-size:22px;letter-spacing:.04em;text-transform:none;color:var(--text)}
+.lock .acts{justify-content:center}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--gold);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}.prog i{transition:none}}
+a.clk{font-size:11px;font-weight:700;color:var(--ta,#35f0ff);text-decoration:none;border:1px solid var(--tl,#1f2d52);border-radius:999px;padding:2px 8px;margin-left:6px;white-space:nowrap}a.clk:hover{border-color:var(--ta,#35f0ff)}
+.take{background:transparent;border:1px solid var(--ok);color:var(--ok);border-radius:999px;font-size:11px;font-weight:800;padding:4px 10px;margin-left:8px;min-height:30px;cursor:pointer;white-space:nowrap}
+.take.on{background:var(--ok);color:#04121a}
+</style>
+</head>
+<body>
+
+<nav class="top" aria-label="Desk navigation">
+  <a class="home" href="deskbwsddp.html">Home</a>
+  <a href="scalpbwsddp.html">Scalp Scanner</a>
+  <a href="coursebwsddp.html">Course</a>
+  <a href="accountbwsddp.html">Account and sync</a>
+  <span class="ttl">My Signal Portfolio</span>
+</nav>
+
+<div id="lock" class="lock hidden">
+  <h2>The Signal Portfolio is for paying Degen Desk members</h2>
+  <p class="mut">It belongs to the Scalp Scanner, which is part of the paid 30-day membership. If you are a paying member, enter your paid code on the front page.</p>
+  <div class="acts">
+    <a class="btn" href="https://buy.stripe.com/5kQ28t4vu3mvfPEabe2sM0y">Get paid access</a>
+    <a class="btn sec" href="index.html">Enter my paid code</a>
+    <a class="btn sec" href="deskbwsddp.html">Back to the desk</a>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+<header>
+  <h1>My Signal <b>Portfolio</b> <span class="tag">PAID MEMBERS</span></h1>
+  <p class="sub">Only the signals you marked with <b>I took it</b> on the Scalp Scanner appear here, with your own price, amount and leverage. Live prices refresh every minute while this page is open.</p>
+  <p class="note" id="sync"></p>
+</header>
+<main>
+  <div class="kv" id="tot"></div>
+  <section class="card">
+    <h2>Open trades</h2>
+    <div class="tw"><table style="min-width:1000px"><thead><tr><th class="l">Signal</th><th>Side</th><th>Your price</th><th>Put in</th><th>Lev</th><th>Now</th><th>Profit / loss</th><th>Stop</th><th>Target 1</th><th class="l">Status</th><th><span class="sr">Actions</span></th></tr></thead><tbody id="open"></tbody></table></div>
+    <div class="acts"><button class="btn sm" id="refresh" type="button">Refresh prices</button><span class="status" id="status" role="status"></span></div>
+  </section>
+  <section class="card">
+    <h2>Closed trades</h2>
+    <div class="tw"><table style="min-width:820px"><thead><tr><th class="l">Signal</th><th>Side</th><th>Your price</th><th>Exit</th><th>Put in</th><th>Lev</th><th>Result</th><th>Closed</th><th><span class="sr">Actions</span></th></tr></thead><tbody id="done"></tbody></table></div>
+  </section>
+  <section class="card">
+    <h2>Backup</h2>
+    <p class="mut" style="margin:0">Trades are saved in this browser. To have them on your other devices, sign in with your email on <a href="accountbwsddp.html">Account and sync</a>.</p>
+    <div class="acts"><button class="btn sec sm" id="csv" type="button">Download spreadsheet (CSV)</button><button class="btn sec sm" id="bak" type="button">Download backup</button><label class="btn sec sm" style="display:inline-flex;align-items:center">Restore backup<input type="file" id="res" accept=".json,application/json" class="sr"></label></div>
+    <div class="warn"><b>Estimates only.</b> Profit and loss leaves out fees, funding and slippage. The liquidation figure is rough and your exchange will likely close a leveraged trade sooner. This page only sees the price when it checks, so it cannot know about a wick that happened in between. Nothing here places or closes a real trade. Education, not advice.</div>
+  </section>
+</main>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="box" style="max-width:520px">
+    <h3 id="mTitle"></h3>
+    <form id="form" novalidate>
+      <div class="grid" id="fEdit">
+        <label class="f">Your entry price<input type="number" id="ePrice" step="any" min="0"></label>
+        <label class="f">Amount you put in (USD)<input type="number" id="eAmt" step="any" min="0"></label>
+        <label class="f">Leverage<input type="number" id="eLev" step="any" min="1" max="200"></label>
+      </div>
+      <label class="f" id="fNote" style="margin-top:10px">Note<input type="text" id="eNote" maxlength="140"></label>
+      <div id="fClose"><label class="f">Price you got out at<input type="number" id="eExit" step="any" min="0"></label><label class="chk"><input type="checkbox" id="eLiq"> It was liquidated (lost the full amount)</label></div>
+      <div class="status err" id="err" role="alert"></div>
+      <div class="acts"><button class="btn" type="submit" id="okBtn">Save</button><button class="btn sec" type="button" id="cancel">Cancel</button></div>
+    </form>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)};
+try{var th=localStorage.getItem('bwsDesk.theme');if(th)document.documentElement.setAttribute('data-theme',th)}catch(e){}
+var G=window.__scGate||{ok:false,why:'none'};
+if(!G.ok){if(G.why!=='none')$('lock').classList.remove('hidden');return}
+$('app').classList.remove('hidden');
+var TKEY='dd_scalp_trades',PX={},cur=null,mode='';
+function trades(){try{var v=JSON.parse(localStorage.getItem(TKEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
+function put(a){try{localStorage.setItem(TKEY,JSON.stringify(a))}catch(e){alert('This browser could not save the change.')}if(window.BWSSync)window.BWSSync.now()}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmt(p){if(p==null||!isFinite(p))return '-';var a=Math.abs(p);var d=a>=1000?2:a>=10?3:a>=1?4:a>=0.01?5:a>=0.0001?7:9;return p.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:Math.min(2,d)})}
+function usd(v){return (v<0?'-$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function signed(v){return (v>0?'+':'')+usd(v)}
+function calc(t,price){                      /* profit or loss in dollars; you cannot lose more than you put in */
+  var v=(price-t.buy)/t.buy*t.side*t.amount*t.lev;
+  return Math.max(v,-t.amount);
+}
+function result(t){return t.liquidated?-t.amount:calc(t,t.exit)}
+function liq(t){return t.lev>1?t.buy*(1-t.side/t.lev):null}
+function pnl(v,amt){var p=v/amt*100;return '<b class="'+(v>0?'ok':v<0?'err':'')+'">'+signed(v)+'</b><br><small>'+(p>0?'+':'')+p.toFixed(2)+'%</small>'}
+
+/* ---------- prices ---------- */
+function getJ(u){var ac=new AbortController(),tm=setTimeout(function(){ac.abort()},12000);return fetch(u,{signal:ac.signal}).then(function(r){clearTimeout(tm);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
+function price(t){
+  if(t.stock||t.dex){
+    if(!t.src)return Promise.reject(new Error('no source'));
+    return getJ('https://api.geckoterminal.com/api/v2/networks/'+encodeURIComponent(t.src.net)+'/pools/'+encodeURIComponent(t.src.pool)+'/ohlcv/minute?aggregate=1&limit=1&currency=usd&token='+encodeURIComponent(t.src.token)).then(function(j){return +j.data.attributes.ohlcv_list[0][4]});
+  }
+  var s=encodeURIComponent(t.sym);
+  return getJ('https://data-api.binance.vision/api/v3/ticker/price?symbol='+s+'USDT').then(function(j){return +j.price})
+    .catch(function(){return getJ('https://min-api.cryptocompare.com/data/price?fsym='+s+'&tsyms=USD').then(function(j){if(!j.USD)throw new Error('none');return j.USD})});
+}
+var busy=false;
+function refresh(){
+  if(busy)return;
+  var seen={},list=trades().filter(function(t){if(t.closed||seen[t.key])return false;seen[t.key]=1;return true});
+  if(!list.length){render();return}
+  busy=true;$('status').textContent='Getting prices...';
+  var i=0,bad=0;
+  function next(){
+    if(i>=list.length)return Promise.resolve();
+    var t=list[i++],slow=t.stock||t.dex;
+    return price(t).then(function(p){if(p>0)PX[t.key]={p:p,at:Date.now()};else bad++},function(){bad++}).then(function(){render();return new Promise(function(r){setTimeout(r,slow?2300:100)})}).then(next);
+  }
+  next().then(function(){busy=false;$('status').textContent='Prices checked at '+new Date().toLocaleTimeString()+(bad?'. '+bad+' could not be read and will be tried again.':'.')});
+}
+
+/* ---------- screen ---------- */
+function name(t){return '<b>'+esc(t.label)+'</b> '+esc(t.tf)+'<br><small class="mut">signal '+fmt(t.signalPrice)+' &middot; score '+esc(t.score)+(t.note?' &middot; '+esc(t.note):'')+'</small>'}
+function side(t){return '<td class="sd '+(t.side>0?'L':'S')+'">'+(t.side>0?'LONG':'SHORT')+'</td>'}
+function btn(act,t,label){return '<button type="button" class="btn sec sm" data-a="'+act+'" data-id="'+esc(t.id)+'">'+label+'</button> '}
+function status(t,p){
+  if(p==null)return '<span class="badge">waiting for price</span>';
+  var L=liq(t);
+  if(L!=null&&(p-L)*t.side<=0)return '<span class="badge r">past liquidation price</span>';
+  if((p-t.stop)*t.side<=0)return '<span class="badge r">stop reached</span>';
+  if(t.t2!=null&&(p-t.t2)*t.side>=0)return '<span class="badge g">target 2 reached</span>';
+  if((p-t.t1)*t.side>=0)return '<span class="badge g">target 1 reached</span>';
+  return '<span class="badge b">running</span>';
+}
+function render(){
+  var all=trades(),op=all.filter(function(t){return !t.closed}),cl=all.filter(function(t){return t.closed}).sort(function(a,b){return b.closed-a.closed});
+  var inv=0,live=0,priced=0,real=0,wins=0;
+  $('open').innerHTML=op.length?op.map(function(t){
+    var q=PX[t.key],p=q?q.p:null,L=liq(t);inv+=t.amount;if(p!=null){live+=calc(t,p);priced++}
+    return '<tr><td class="l">'+name(t)+'</td>'+side(t)+'<td class="mono">'+fmt(t.buy)+'</td><td>'+usd(t.amount)+'</td><td>'+t.lev+'x'+(L!=null?'<br><small class="mut">liq ~'+fmt(L)+'</small>':'')+'</td><td class="mono">'+fmt(p)+'</td><td>'+(p!=null?pnl(calc(t,p),t.amount):'-')+'</td><td class="mono">'+fmt(t.stop)+'</td><td class="mono">'+fmt(t.t1)+'</td><td class="l">'+status(t,p)+'</td><td>'+btn('close',t,'Close')+btn('edit',t,'Edit')+btn('del',t,'Delete')+'</td></tr>';
+  }).join(''):'<tr><td colspan="11" class="empty">No open trades. On the <a href="scalpbwsddp.html">Scalp Scanner</a>, press + I took it on a signal.</td></tr>';
+  $('done').innerHTML=cl.length?cl.map(function(t){
+    var v=result(t);real+=v;if(v>0)wins++;
+    return '<tr><td class="l">'+name(t)+'</td>'+side(t)+'<td class="mono">'+fmt(t.buy)+'</td><td class="mono">'+(t.liquidated?'liquidated':fmt(t.exit))+'</td><td>'+usd(t.amount)+'</td><td>'+t.lev+'x</td><td>'+pnl(v,t.amount)+'</td><td>'+new Date(t.closed).toLocaleDateString()+'</td><td>'+btn('reopen',t,'Reopen')+btn('del',t,'Delete')+'</td></tr>';
+  }).join(''):'<tr><td colspan="9" class="empty">No closed trades yet.</td></tr>';
+  function box(h,v,c){return '<div><small>'+h+'</small><b class="'+(c||'')+'">'+v+'</b></div>'}
+  function col(v){return v>0?'ok':v<0?'err':''}
+  $('tot').innerHTML=box('Open trades',op.length)+box('Money in open trades',usd(inv))+box('Open profit / loss'+(priced<op.length?' ('+priced+' of '+op.length+' priced)':''),priced?signed(live):'-',col(live))+box('Closed profit / loss',signed(real),col(real))+box('Win rate',cl.length?Math.round(wins/cl.length*100)+'% of '+cl.length:'-');
+  var st=window.BWSSync&&window.BWSSync.status();
+  $('sync').textContent=st&&st.email?'Syncing to '+st.email+'.':'Saved on this device only. Sign in under Account and sync to keep it with your email.';
+}
+
+/* ---------- edit, close, delete ---------- */
+function open_(t,m){
+  cur=t.id;mode=m;$('err').textContent='';
+  $('mTitle').textContent=(m==='edit'?'Edit ':'Close ')+t.label+' '+t.tf+' '+(t.side>0?'long':'short');
+  $('fEdit').classList.toggle('hidden',m!=='edit');$('fNote').classList.toggle('hidden',m!=='edit');$('fClose').classList.toggle('hidden',m!=='close');
+  $('ePrice').value=t.buy;$('eAmt').value=t.amount;$('eLev').value=t.lev;$('eNote').value=t.note||'';
+  $('eExit').value=PX[t.key]?PX[t.key].p:'';$('eLiq').checked=false;
+  $('okBtn').textContent=m==='edit'?'Save':'Close trade';$('modal').classList.add('on');(m==='edit'?$('ePrice'):$('eExit')).focus();
+}
+function shut(){$('modal').classList.remove('on')}
+$('cancel').onclick=shut;document.addEventListener('keydown',function(e){if(e.key==='Escape')shut()});
+$('form').addEventListener('submit',function(e){
+  e.preventDefault();
+  var all=trades(),t=all.filter(function(x){return x.id===cur})[0];if(!t){shut();return}
+  if(mode==='edit'){
+    var p=+$('ePrice').value,a=+$('eAmt').value,l=+$('eLev').value;
+    if(!(p>0&&a>0&&l>=1&&l<=200)){$('err').textContent='Check the price, the amount and the leverage (1 to 200).';return}
+    t.buy=p;t.amount=a;t.lev=l;t.note=$('eNote').value.trim();
+  }else{
+    var x=+$('eExit').value,lq=$('eLiq').checked;
+    if(!lq&&!(x>0)){$('err').textContent='Enter the price you got out at.';return}
+    t.exit=lq?null:x;t.liquidated=lq;t.closed=Date.now();
+  }
+  put(all);shut();render();
+});
+document.querySelector('main').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-a]');if(!b)return;
+  var all=trades(),t=all.filter(function(x){return x.id===b.dataset.id})[0];if(!t)return;
+  var a=b.dataset.a;
+  if(a==='del'){if(confirm('Delete this '+t.label+' trade? This cannot be undone.')){put(all.filter(function(x){return x.id!==t.id}));render()}}
+  else if(a==='reopen'){t.closed=null;t.exit=null;t.liquidated=false;put(all);render();refresh()}
+  else open_(t,a);
+});
+
+/* ---------- export ---------- */
+function save(n,text,type){var u=URL.createObjectURL(new Blob([text],{type:type})),a=document.createElement('a');a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},1000)}
+function cell(v){var s=String(v==null?'':v);if(/^[=+@\t\r]/.test(s)||/^-[^0-9]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+$('csv').onclick=function(){
+  var rows=[['Opened','Token','Timeframe','Side','Signal price','Your price','Amount USD','Leverage','Stop','Target 1','Closed','Exit price','Profit or loss USD','Note']];
+  trades().forEach(function(t){rows.push([new Date(t.opened).toISOString(),t.label,t.tf,t.side>0?'LONG':'SHORT',t.signalPrice,t.buy,t.amount,t.lev,t.stop,t.t1,t.closed?new Date(t.closed).toISOString():'',t.liquidated?'liquidated':t.exit,t.closed?result(t).toFixed(2):'',t.note])});
+  save('signal-portfolio.csv',rows.map(function(r){return r.map(cell).join(',')}).join('\r\n'),'text/csv');
+};
+$('bak').onclick=function(){save('signal-portfolio-backup.json',JSON.stringify(trades()),'application/json')};
+$('res').onchange=function(){
+  var f=this.files[0],el=this;if(!f)return;
+  var r=new FileReader();r.onload=function(){
+    try{
+      var inc=JSON.parse(r.result);if(!Array.isArray(inc))throw 0;
+      var all=trades(),have={};all.forEach(function(t){have[t.id]=1});
+      inc.forEach(function(t){if(t&&t.id&&!have[t.id]&&t.buy>0&&t.amount>0&&t.lev>=1&&(t.side===1||t.side===-1))all.push(t)});
+      put(all);render();refresh();
+    }catch(e){alert('That file is not a Signal Portfolio backup.')}
+    el.value='';
+  };r.readAsText(f);
+};
+$('refresh').onclick=refresh;
+window.addEventListener('bwssync',render);
+window.addEventListener('storage',function(e){if(e.key===TKEY){render();refresh()}});
+render();refresh();
+setInterval(function(){if(!document.hidden)refresh()},60000);
+})();
+</script>
+<!-- BWS SYNC (shared cloud sync) -->
+<script id="syncJs">
+(function(){
+'use strict';
+var SYNC_URL='https://dd-sync.blockwallstreet638.workers.dev';
+var BLOCK=/^(dd_access|dd_email|dd_intro_seen|dd_sent_|dd_trial_|dd_sync|seeded)/,ALLOW=/^(bws|dd_|avax|lps_|lpm_|degen)/i;
+var SECRET=['discord','tgToken','waPhone','waKey','tgChat','wfKey','ntfyTopic','liqLog','liqScan','refs'];/* alert keys and logs stay on each device */
+var configured=SYNC_URL.indexOf('REPLACE-ME')<0,busy=false,again=false,lastOk=0,lastErr='';
+function g(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function s(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
+function jp(k,d){try{var v=JSON.parse(g(k)||'null');return v==null?d:v}catch(e){return d}}
+function sess(){var x=jp('dd_sync',null);return x&&x.token?x:null}
+function api(path,body,tok){
+  var h={'content-type':'application/json'};if(tok)h.authorization='Bearer '+tok;
+  return fetch(SYNC_URL+path,{method:'POST',headers:h,body:JSON.stringify(body||{}),keepalive:true}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{ok:r.ok,status:r.status,j:j}})});
+}
+function strip(v){try{var j=JSON.parse(v);if(j&&typeof j==='object'){SECRET.forEach(function(f){delete j[f]});return JSON.stringify(j)}}catch(e){}return v}
+function collect(){
+  var o={};try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(!k||!ALLOW.test(k)||BLOCK.test(k))continue;var v=localStorage.getItem(k);if(k==='avaxLiqWatch.v1')v=strip(v);if(v!=null&&v.length<100000)o[k]=v}}catch(e){}return o;
+}
+function union(a,b,id){var seen={},o=[];(a||[]).concat(b||[]).forEach(function(x){var i=id(x);if(!seen[i]){seen[i]=1;o.push(x)}});return o}
+function applyKey(k,v,first){
+  var loc=null,inc=null;try{inc=JSON.parse(v)}catch(e){}
+  try{loc=JSON.parse(g(k)||'null')}catch(e){}
+  if(k==='dd_scalp_trades'&&first&&Array.isArray(loc)&&Array.isArray(inc)){s(k,JSON.stringify(union(inc,loc,function(x){return x&&x.id})));return}
+  if(first&&loc&&inc){/* first sign-in on this device: keep what is here AND bring in what is in the account */
+    if(k==='lps_fav'&&Array.isArray(loc)&&Array.isArray(inc)){s(k,JSON.stringify(union(inc,loc,function(x){return JSON.stringify(x)})));return}
+    if(k==='lpm_v1'&&typeof loc==='object'&&typeof inc==='object'){var m=Object.assign({},loc,inc);m.wallets=union(inc.wallets,loc.wallets,function(x){return String(x).toLowerCase()});m.manual=union(inc.manual,loc.manual,function(x){return x&&x.id});s(k,JSON.stringify(m));return}
+    if(k==='avaxLiqWatch.v1'&&typeof loc==='object'&&typeof inc==='object'){var a=Object.assign({},loc,inc);a.accounts=union(inc.accounts,loc.accounts,function(x){return x&&(x.net+':'+x.addr)});s(k,JSON.stringify(a));return}
+  }
+  if(k==='avaxLiqWatch.v1'&&inc&&typeof inc==='object'){s(k,JSON.stringify(Object.assign(loc&&typeof loc==='object'?loc:{},inc)));return}/* alert keys on this device are kept */
+  s(k,v);
+}
+function run(){
+  var S=sess();if(!configured||!S)return Promise.resolve(false);
+  if(busy){again=true;return Promise.resolve(false)}
+  busy=true;
+  var local=collect(),last=jp('dd_sync_last',null),first=last===null;if(first)last={};
+  var meta=jp('dd_sync_meta',{}),now=Date.now(),changes={};
+  if(!first){Object.keys(local).forEach(function(k){if(local[k]!==last[k]){meta[k]=now;changes[k]={v:local[k],ts:now}}})}
+  return api('/sync',{changes:changes},S.token).then(function(res){
+    if(res.status===401){s('dd_sync',null);lastErr='Signed out. Sign in again to keep syncing.';return false}
+    if(!res.ok){lastErr=(res.j&&res.j.error)||'Could not reach the sync server.';return false}
+    var srv=res.j.data||{},applied=0;
+    Object.keys(srv).forEach(function(k){
+      var sv=srv[k],lt=meta[k]||0;
+      if(!(k in local)||(first&&sv.v!==local[k])||(sv.ts>lt&&sv.v!==local[k])){applyKey(k,sv.v,first);applied++}
+      meta[k]=Math.max(lt,sv.ts);
+    });
+    var cur=collect();Object.keys(srv).forEach(function(k){if(k in cur&&(cur[k]===srv[k].v||!first))last[k]=cur[k]});
+    s('dd_sync_last',JSON.stringify(last));s('dd_sync_meta',JSON.stringify(meta));
+    lastOk=Date.now();lastErr='';s('dd_sync_time',String(lastOk));
+    var more=first&&Object.keys(cur).some(function(k){return !(k in srv)});
+    if(more)again=true;
+    if(applied&&!/account/i.test(location.pathname)&&!sessionStorage.getItem('dd_sync_rl')){try{sessionStorage.setItem('dd_sync_rl','1')}catch(e){}location.reload()}
+    try{window.dispatchEvent(new Event('bwssync'))}catch(e){}
+    return true;
+  }).catch(function(){lastErr='Could not reach the sync server.';return false}).then(function(ok){busy=false;if(again){again=false;setTimeout(run,300)}return ok});
+}
+window.BWSSync={
+  configured:configured,
+  session:sess,
+  status:function(){return {configured:configured,email:(sess()||{}).email||'',last:lastOk||parseInt(g('dd_sync_time')||'0',10)||0,err:lastErr}},
+  start:function(email){return api('/auth/start',{email:email})},
+  verify:function(email,code){return api('/auth/verify',{email:email,code:code}).then(function(r){if(r.ok&&r.j.token){s('dd_sync',JSON.stringify({token:r.j.token,email:r.j.email}));s('dd_sync_last',null);s('dd_sync_meta',null);return run().then(function(){return r})}return r})},
+  signOut:function(){var S=sess();s('dd_sync',null);s('dd_sync_last',null);s('dd_sync_meta',null);s('dd_sync_time',null);if(S&&configured)api('/auth/logout',{},S.token).catch(function(){});try{window.dispatchEvent(new Event('bwssync'))}catch(e){}},
+  now:run
+};
+if(configured&&sess()){
+  setTimeout(run,700);
+  setInterval(function(){if(!document.hidden)run()},20000);
+  document.addEventListener('visibilitychange',function(){if(document.hidden)run();else run()});
+  window.addEventListener('pagehide',function(){run()});
+}
+})();
+</script>
+<!-- /BWS SYNC -->
+</body>
+</html>

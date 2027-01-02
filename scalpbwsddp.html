@@ -113,6 +113,8 @@ summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}.prog i{transition:none}}
 a.clk{font-size:11px;font-weight:700;color:var(--ta,#35f0ff);text-decoration:none;border:1px solid var(--tl,#1f2d52);border-radius:999px;padding:2px 8px;margin-left:6px;white-space:nowrap}a.clk:hover{border-color:var(--ta,#35f0ff)}
+.take{background:transparent;border:1px solid var(--ok);color:var(--ok);border-radius:999px;font-size:11px;font-weight:800;padding:4px 10px;margin-left:8px;min-height:30px;cursor:pointer;white-space:nowrap}
+.take.on{background:var(--ok);color:#04121a}
 </style>
 </head>
 <body>
@@ -120,6 +122,7 @@ a.clk{font-size:11px;font-weight:700;color:var(--ta,#35f0ff);text-decoration:non
 <nav class="top" aria-label="Desk navigation">
   <a class="home" href="deskbwsddp.html">Home</a>
   <a href="coursebwsddp.html">Course</a>
+  <a href="signalportfoliobwsddp.html">My Signal Portfolio</a>
   <a href="index.html">Front page</a>
   <span class="ttl">Scalp Scanner</span>
 </nav>
@@ -202,6 +205,7 @@ a.clk{font-size:11px;font-weight:700;color:var(--ta,#35f0ff);text-decoration:non
       </tr></thead>
       <tbody id="rows"><tr><td colspan="13" class="empty">Press Scan now to look for setups.</td></tr></tbody>
     </table></div>
+    <div class="note">Taken a trade? Press <b>+ I took it</b> on that row to save it to <a href="signalportfoliobwsddp.html">My Signal Portfolio</a>.</div>
     <div class="note">Click any row for the reasons, all four timeframes and how this same rule did on recent history. Prices are in USD.</div>
     <div class="warn"><b>Education, not advice.</b> A score is a checklist of indicator readings, not a prediction. Scalps are fast, fees and slippage are not included here, and many setups fail. Use size you can afford to lose, and test with small amounts first.</div>
   </section>
@@ -255,6 +259,25 @@ a.clk{font-size:11px;font-weight:700;color:var(--ta,#35f0ff);text-decoration:non
     <h3 id="mTitle"></h3>
     <div id="mBody"></div>
     <div class="acts"><button class="btn" id="mClose" type="button">Close</button></div>
+  </div>
+</div>
+
+<div class="modal" id="tmodal" role="dialog" aria-modal="true" aria-labelledby="tTitle">
+  <div class="box" style="max-width:520px">
+    <h3 id="tTitle"></h3>
+    <p class="mut" id="tSig" style="margin:4px 0 12px"></p>
+    <form id="tForm" novalidate>
+      <div class="grid">
+        <label class="f">Your buy/entry price (USD)<input type="number" id="tPrice" step="any" min="0" inputmode="decimal"></label>
+        <label class="f">Amount you put in (your own money, USD)<input type="number" id="tAmt" step="any" min="0" inputmode="decimal" placeholder="100"></label>
+        <label class="f">Leverage (1 = none)<input type="number" id="tLev" step="any" min="1" max="200" value="1" inputmode="decimal"></label>
+      </div>
+      <label class="f" style="margin-top:10px">Note (optional)<input type="text" id="tNote" maxlength="140"></label>
+      <div class="warn" id="tCalc" aria-live="polite"></div>
+      <div class="status err" id="tErr" role="alert"></div>
+      <div class="acts"><button class="btn" type="submit">Save to my portfolio</button><button class="btn sec" id="tCancel" type="button">Cancel</button></div>
+    </form>
+    <div id="tDone" class="hidden"><p class="ok" style="font-weight:800">Saved to your Signal Portfolio.</p><div class="acts"><a class="btn" href="signalportfoliobwsddp.html">Open My Signal Portfolio</a><button class="btn sec" id="tBack" type="button">Keep scanning</button></div></div>
   </div>
 </div>
 
@@ -697,7 +720,7 @@ function render(){
   tb.innerHTML=rs.slice(0,300).map(function(r,i){
     var e=r.e,rd=e.read,cls=e.side>0?'L':'S',lab=e.side>0?'LONG':'SHORT',lb=e.label==='Strong'?'g':e.label==='Setup'?'b':'y';
     var macd=(rd.hist>0?'+':'-')+(rd.hist>rd.histPrev?' rising':' falling');
-    return '<tr tabindex="0" data-i="'+i+'"><td class="l"><button type="button" class="star'+(watched(r.tok.key)?' on':'')+'" data-star="'+esc(r.tok.key)+'" aria-label="'+(watched(r.tok.key)?'Remove ':'Add ')+esc(r.tok.label)+(watched(r.tok.key)?' from':' to')+' watchlist" aria-pressed="'+(watched(r.tok.key)?'true':'false')+'">'+(watched(r.tok.key)?'\u2605':'\u2606')+'</button><b>'+esc(r.tok.label)+'</b>'+chartLink(r.tok,r.tf)+(r.tok.src==='dex'?' <span class="badge y">Robinhood token</span>':'')+'</td><td>'+r.tf+'</td><td class="sd '+cls+'">'+lab+'</td>'
+    return '<tr tabindex="0" data-i="'+i+'"><td class="l"><button type="button" class="star'+(watched(r.tok.key)?' on':'')+'" data-star="'+esc(r.tok.key)+'" aria-label="'+(watched(r.tok.key)?'Remove ':'Add ')+esc(r.tok.label)+(watched(r.tok.key)?' from':' to')+' watchlist" aria-pressed="'+(watched(r.tok.key)?'true':'false')+'">'+(watched(r.tok.key)?'\u2605':'\u2606')+'</button><b>'+esc(r.tok.label)+'</b>'+takeBtn('data-take="'+i+'"',taken(r.tok.key,r.tf,e.side,e.t))+chartLink(r.tok,r.tf)+(r.tok.src==='dex'?' <span class="badge y">Robinhood token</span>':'')+'</td><td>'+r.tf+'</td><td class="sd '+cls+'">'+lab+'</td>'
       +'<td><span class="bar"><i style="width:'+e.score+'%"></i></span>'+e.score+' <span class="badge '+lb+'">'+e.label+'</span></td>'
       +'<td class="mono">'+fmt(r.L.entry)+'</td><td class="mono">'+fmt(r.L.stop)+'</td><td class="mono">'+fmt(r.L.t1)+'</td><td class="mono">'+fmt(r.L.t2)+'</td>'
       +'<td>'+rd.rsi.toFixed(0)+'</td><td>'+macd+'</td><td>'+rd.relVol.toFixed(1)+'x</td><td>'+rd.atrPct.toFixed(2)+'</td>'
@@ -707,11 +730,76 @@ function render(){
 }
 $('rows').addEventListener('click',function(e){
   if(e.target.closest('a.clk'))return;
+  var tk=e.target.closest('button[data-take]');
+  if(tk){openTake(sigFromRow($('rows')._rs[+tk.dataset.take]));return}
   var st=e.target.closest('button[data-star]');
   if(st){toggleWatch(st.getAttribute('data-star'));return}
   var tr=e.target.closest('tr[data-i]');if(tr)openRow($('rows')._rs[+tr.dataset.i])});
-$('rows').addEventListener('keydown',function(e){if(e.target.closest('button[data-star]'))return;if(e.key==='Enter'||e.key===' '){var tr=e.target.closest('tr[data-i]');if(tr){e.preventDefault();openRow($('rows')._rs[+tr.dataset.i])}}});
+$('rows').addEventListener('keydown',function(e){if(e.target.closest('button'))return;if(e.key==='Enter'||e.key===' '){var tr=e.target.closest('tr[data-i]');if(tr){e.preventDefault();openRow($('rows')._rs[+tr.dataset.i])}}});
 Array.prototype.forEach.call(document.querySelectorAll('th[data-k]'),function(th){th.onclick=function(){var k=th.dataset.k;if(sortK===k)sortD=-sortD;else{sortK=k;sortD=k==='sym'?1:-1}render()}});
+
+/* ---------- trades I took ---------- */
+var TKEY='dd_scalp_trades';
+function trades(){try{var v=JSON.parse(localStorage.getItem(TKEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
+function taken(key,tf,side,t){return trades().some(function(x){return x.key===key&&x.tf===tf&&x.side===side&&x.ct===t})}
+var SIG=null;
+function takeBtn(attr,on){return '<button type="button" class="take'+(on?' on':'')+'" '+attr+'>'+(on?'\u2713 Taken':'+ I took it')+'</button>'}
+function priceSource(tok){        /* remember where the price came from, so the portfolio page can follow the same market */
+  if(!tok)return null;
+  if(tok.stock){var p=rhCache[stkSym(tok.sym)];return p?{net:RH_NET,pool:p.a,token:p.k}:null}
+  if(tok.addr){var q=poolCache[tok.q+'|'+tok.net];return q?{net:q.net,pool:q.addr,token:q.side}:null}
+  return null;
+}
+function sigFromRow(r){return{key:r.tok.key,sym:r.tok.sym,label:r.tok.label,stock:!!r.tok.stock,dex:!!r.tok.addr,q:r.tok.q,net:r.tok.net,src:priceSource(r.tok),tf:r.tf,side:r.e.side,score:r.e.score,entry:r.L.entry,stop:r.L.stop,t1:r.L.t1,t2:r.L.t2,ct:r.e.t}}
+function sigFromLog(a){
+  if(a.sig)return a.sig;
+  var stk=/ \(RH stock\)$/.test(a.k),sym=a.k.replace(/ \(RH stock\)$/,''),dex=sym.indexOf('...')>-1,key=stk?'stk:'+sym:sym;
+  if(dex){var m=S.added.filter(function(x){return x.label===a.k})[0];if(m){key=m.key}}
+  var w=S.added.filter(function(x){return x.key===key})[0]||{};
+  var tok={key:key,sym:sym,stock:stk,addr:dex,q:w.q,net:w.net};
+  return{key:key,sym:sym,label:a.k,stock:stk,dex:dex,q:w.q,net:w.net,src:priceSource(tok),tf:a.tf,side:a.side,score:a.score,entry:a.entry,stop:a.stop,t1:a.t1,t2:null,ct:a.ct||a.t};
+}
+function num(id){var v=parseFloat($(id).value);return isFinite(v)?v:NaN}
+function plain(p){return String(+p.toPrecision(8)).indexOf('e')>-1?p.toFixed(12).replace(/0+$/,''):String(+p.toPrecision(8))}
+function openTake(sig){
+  SIG=sig;
+  $('tTitle').textContent='I took this trade: '+sig.label+' '+sig.tf+' '+(sig.side>0?'LONG':'SHORT');
+  $('tSig').textContent='Signal price '+fmt(sig.entry)+', stop '+fmt(sig.stop)+', target 1 '+fmt(sig.t1)+', score '+sig.score+'.'+(taken(sig.key,sig.tf,sig.side,sig.ct)?' You already saved this signal once. Saving again adds a second buy.':'');
+  $('tPrice').value=plain(sig.entry);$('tAmt').value='';$('tLev').value='1';$('tNote').value='';$('tErr').textContent='';
+  $('tForm').classList.remove('hidden');$('tDone').classList.add('hidden');
+  paintCalc();$('tmodal').classList.add('on');$('tAmt').focus();
+}
+function paintCalc(){
+  if(!SIG)return;
+  var p=num('tPrice'),a=num('tAmt'),l=num('tLev'),o=[];
+  if(p>0){var d=(p-SIG.entry)/SIG.entry*100;o.push(Math.abs(d)<0.005?'Your price matches the signal.':'Your price is '+Math.abs(d).toFixed(2)+'% '+(d>0?'above':'below')+' the signal price.')}
+  if(p>0&&a>0&&l>=1){
+    o.push('Position size $'+(a*l).toLocaleString('en-US',{maximumFractionDigits:2})+'.');
+    var atStop=(SIG.stop-p)/p*SIG.side*a*l;
+    o.push(atStop<0?'If the stop is hit you lose about $'+Math.min(-atStop,a).toFixed(2)+'.':'Your price is already past the signal stop.');
+    if(l>1)o.push('Rough liquidation price '+fmt(p*(1-SIG.side/l))+' (your exchange will likely close you sooner).');
+  }
+  $('tCalc').textContent=o.join(' ');$('tCalc').classList.toggle('hidden',!o.length);
+}
+['tPrice','tAmt','tLev'].forEach(function(i){$(i).addEventListener('input',paintCalc)});
+function closeTake(){$('tmodal').classList.remove('on')}
+$('tCancel').onclick=closeTake;$('tBack').onclick=closeTake;
+$('tmodal').addEventListener('click',function(e){if(e.target===this)closeTake()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeTake()});
+$('tForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var p=num('tPrice'),a=num('tAmt'),l=num('tLev');
+  if(!(p>0)){$('tErr').textContent='Enter the price you got in at.';return}
+  if(!(a>0)){$('tErr').textContent='Enter how much you put in.';return}
+  if(!(l>=1&&l<=200)){$('tErr').textContent='Leverage must be between 1 and 200.';return}
+  var t=Object.assign({},SIG,{id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),signalPrice:SIG.entry,buy:p,amount:a,lev:l,note:$('tNote').value.trim(),opened:Date.now(),exit:null,closed:null});
+  var all=trades();all.unshift(t);
+  try{localStorage.setItem(TKEY,JSON.stringify(all))}catch(x){$('tErr').textContent='This browser would not save it. Check that private browsing is off.';return}
+  $('tForm').classList.add('hidden');$('tDone').classList.remove('hidden');
+  if(window.BWSSync)window.BWSSync.now();
+  render();drawLog();
+});
+window.addEventListener('bwssync',function(){render();drawLog()});
 
 /* ---------- detail ---------- */
 function chartLink(tok,tf,cls){if(!tok||tok.addr||tok.stock||tok.src==='dex'||tok.dex)return '';var sym=String(tok.sym||tok.label||'').toUpperCase();if(!/^[A-Z0-9]{2,12}$/.test(sym))return '';return ' <a class="clk '+(cls||'')+'" target="_self" href="chart-bwsddp.html?coin='+encodeURIComponent(sym)+'&quote=USD&tf='+encodeURIComponent(tf||'1d')+'" title="Open '+sym+' on the Desk Charts for technical analysis">Chart &#8599;</a>'}
@@ -720,7 +808,8 @@ function openRow(r){
   var e=r.e,L=r.L,lab=e.side>0?'LONG':'SHORT',min=+S.minScore;
   var bt=C.backtest(r.tok.data[r.tf],r.tf,min);
   $('mTitle').innerHTML=esc(r.tok.label+' '+r.tf+' possible '+lab.toLowerCase()+' scalp, score '+e.score)+chartLink(r.tok,r.tf,'btnlk');
-  var h='<p class="mut" style="margin:0">Based on the candle that closed '+new Date(e.t+TFMS[r.tf]).toLocaleString()+'. '+(r.tok.addr?'DEX price data.':'')+'</p>';
+  var h='<button type="button" class="btn" id="mTake" style="margin:8px 0">+ I took this trade</button>';
+  h+='<p class="mut" style="margin:0">Based on the candle that closed '+new Date(e.t+TFMS[r.tf]).toLocaleString()+'. '+(r.tok.addr?'DEX price data.':'')+'</p>';
   h+='<div class="kv"><div><small>Entry</small><b class="mono">'+fmt(L.entry)+'</b></div><div><small>Stop</small><b class="mono">'+fmt(L.stop)+'</b></div><div><small>Target 1 (1.5R)</small><b class="mono">'+fmt(L.t1)+'</b></div><div><small>Target 2 (2.5R)</small><b class="mono">'+fmt(L.t2)+'</b></div><div><small>Risk to stop</small><b>'+L.riskPct.toFixed(2)+'%</b></div></div>';
   h+='<b>Why it scores this way</b><ul>'+e.reasons.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';
   var P=e.parts;h+='<div class="note">Trend '+P.trend+'/30 &middot; MACD '+P.mom+'/25 &middot; RSI '+P.rsi+'/15 &middot; Volume '+P.vol+'/20 &middot; Volatility '+P.volat+'/10</div>';
@@ -732,6 +821,7 @@ function openRow(r){
   if(!bt.n)h+='<p class="note">It would not have fired at a score of '+min+' or more on the '+r.tok.data[r.tf].cs.length+' '+r.tf+' candles loaded, so there is nothing to measure.</p>';
   else h+='<p class="note">At a score of '+min+' or more it fired '+bt.n+' time'+(bt.n>1?'s':'')+': <b>'+bt.wins+' reached Target 1 first</b>, '+bt.losses+' hit the stop, '+bt.timeouts+' ran out of time. Average result '+(bt.avgR>=0?'+':'')+bt.avgR.toFixed(2)+'R per trade. '+(bt.n<20?'That is a small sample, so it says little on its own. ':'')+'Fees and slippage are not included.</p>';
   $('mBody').innerHTML=h;
+  $('mTake').onclick=function(){$('modal').classList.remove('on');openTake(sigFromRow(r))};
   var m=$('modal');m.classList.add('on');$('mClose').focus();
 }
 function closeM(){$('modal').classList.remove('on')}
@@ -758,7 +848,7 @@ function alerts(){
   fresh.sort(function(a,b){return b.e.score-a.e.score});
   if(fresh.length){
     fresh.forEach(function(r){
-      S.log.unshift({t:Date.now(),k:r.tok.label,tf:r.tf,side:r.e.side,score:r.e.score,entry:r.L.entry,stop:r.L.stop,t1:r.L.t1});
+      S.log.unshift({t:Date.now(),k:r.tok.label,tf:r.tf,side:r.e.side,score:r.e.score,entry:r.L.entry,stop:r.L.stop,t1:r.L.t1,sig:sigFromRow(r)});
     });
     S.log=S.log.slice(0,60);
     if(OWNER&&S.mailOn)mail(fresh);
@@ -768,7 +858,7 @@ function alerts(){
 function drawLog(){
   var b=$('alog');
   if(!S.log.length){b.innerHTML='<div class="mut">No alerts yet.</div>';return}
-  b.innerHTML=S.log.map(function(a){return '<div><b>'+esc(a.k)+' '+a.tf+' '+(a.side>0?'<span class="sd L">LONG</span>':'<span class="sd S">SHORT</span>')+'</b> score '+a.score+' &middot; entry '+fmt(a.entry)+', stop '+fmt(a.stop)+', target 1 '+fmt(a.t1)+'<small>'+new Date(a.t).toLocaleString()+'</small></div>'}).join('');
+  b.innerHTML=S.log.map(function(a,i){var g=a.sig;return '<div><b>'+esc(a.k)+' '+a.tf+' '+(a.side>0?'<span class="sd L">LONG</span>':'<span class="sd S">SHORT</span>')+'</b> score '+a.score+' &middot; entry '+fmt(a.entry)+', stop '+fmt(a.stop)+', target 1 '+fmt(a.t1)+takeBtn('data-log="'+i+'"',g?taken(g.key,g.tf,g.side,g.ct):taken(/ \(RH stock\)$/.test(a.k)?'stk:'+a.k.replace(/ \(RH stock\)$/,''):a.k,a.tf,a.side,a.t))+'<small>'+new Date(a.t).toLocaleString()+'</small></div>'}).join('');
 }
 function mail(fresh){
   var d=new Date().toDateString();if(S.sent.d!==d)S.sent={d:d,n:0};
@@ -836,11 +926,89 @@ $('mailOn').onchange=function(){S.mailOn=$('mailOn').checked;save()};
 $('practice').onchange=function(){S.practice=$('practice').checked;save();if(!S.practice&&S.mailOn&&!confirm('Practice mode off: real emails will be sent to the Block Wall Street inbox. Continue?')){S.practice=true;$('practice').checked=true;save()}};
 ['fTf','fSide','fAlign','fWatch'].forEach(function(id){$(id).addEventListener('change',render)});
 $('auto').onchange=function(){S.auto=$('auto').checked;save();arm()};
+$('alog').addEventListener('click',function(e){var b=e.target.closest('button[data-log]');if(b)openTake(sigFromLog(S.log[+b.dataset.log]))});
 $('clearLog').onclick=function(){S.log=[];save();drawLog()};
 function arm(){clearInterval(timer);if(S.auto)timer=setInterval(function(){if(!document.hidden&&!scanning&&Date.now()-lastScan>270000)scan()},60000)}
 $('scan').onclick=function(){scan()};
 paintV();drawAdded();drawLog();arm();
 })();
 </script>
+<!-- BWS SYNC (shared cloud sync) -->
+<script id="syncJs">
+(function(){
+'use strict';
+var SYNC_URL='https://dd-sync.blockwallstreet638.workers.dev';
+var BLOCK=/^(dd_access|dd_email|dd_intro_seen|dd_sent_|dd_trial_|dd_sync|seeded)/,ALLOW=/^(bws|dd_|avax|lps_|lpm_|degen)/i;
+var SECRET=['discord','tgToken','waPhone','waKey','tgChat','wfKey','ntfyTopic','liqLog','liqScan','refs'];/* alert keys and logs stay on each device */
+var configured=SYNC_URL.indexOf('REPLACE-ME')<0,busy=false,again=false,lastOk=0,lastErr='';
+function g(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function s(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
+function jp(k,d){try{var v=JSON.parse(g(k)||'null');return v==null?d:v}catch(e){return d}}
+function sess(){var x=jp('dd_sync',null);return x&&x.token?x:null}
+function api(path,body,tok){
+  var h={'content-type':'application/json'};if(tok)h.authorization='Bearer '+tok;
+  return fetch(SYNC_URL+path,{method:'POST',headers:h,body:JSON.stringify(body||{}),keepalive:true}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{ok:r.ok,status:r.status,j:j}})});
+}
+function strip(v){try{var j=JSON.parse(v);if(j&&typeof j==='object'){SECRET.forEach(function(f){delete j[f]});return JSON.stringify(j)}}catch(e){}return v}
+function collect(){
+  var o={};try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(!k||!ALLOW.test(k)||BLOCK.test(k))continue;var v=localStorage.getItem(k);if(k==='avaxLiqWatch.v1')v=strip(v);if(v!=null&&v.length<100000)o[k]=v}}catch(e){}return o;
+}
+function union(a,b,id){var seen={},o=[];(a||[]).concat(b||[]).forEach(function(x){var i=id(x);if(!seen[i]){seen[i]=1;o.push(x)}});return o}
+function applyKey(k,v,first){
+  var loc=null,inc=null;try{inc=JSON.parse(v)}catch(e){}
+  try{loc=JSON.parse(g(k)||'null')}catch(e){}
+  if(k==='dd_scalp_trades'&&first&&Array.isArray(loc)&&Array.isArray(inc)){s(k,JSON.stringify(union(inc,loc,function(x){return x&&x.id})));return}
+  if(first&&loc&&inc){/* first sign-in on this device: keep what is here AND bring in what is in the account */
+    if(k==='lps_fav'&&Array.isArray(loc)&&Array.isArray(inc)){s(k,JSON.stringify(union(inc,loc,function(x){return JSON.stringify(x)})));return}
+    if(k==='lpm_v1'&&typeof loc==='object'&&typeof inc==='object'){var m=Object.assign({},loc,inc);m.wallets=union(inc.wallets,loc.wallets,function(x){return String(x).toLowerCase()});m.manual=union(inc.manual,loc.manual,function(x){return x&&x.id});s(k,JSON.stringify(m));return}
+    if(k==='avaxLiqWatch.v1'&&typeof loc==='object'&&typeof inc==='object'){var a=Object.assign({},loc,inc);a.accounts=union(inc.accounts,loc.accounts,function(x){return x&&(x.net+':'+x.addr)});s(k,JSON.stringify(a));return}
+  }
+  if(k==='avaxLiqWatch.v1'&&inc&&typeof inc==='object'){s(k,JSON.stringify(Object.assign(loc&&typeof loc==='object'?loc:{},inc)));return}/* alert keys on this device are kept */
+  s(k,v);
+}
+function run(){
+  var S=sess();if(!configured||!S)return Promise.resolve(false);
+  if(busy){again=true;return Promise.resolve(false)}
+  busy=true;
+  var local=collect(),last=jp('dd_sync_last',null),first=last===null;if(first)last={};
+  var meta=jp('dd_sync_meta',{}),now=Date.now(),changes={};
+  if(!first){Object.keys(local).forEach(function(k){if(local[k]!==last[k]){meta[k]=now;changes[k]={v:local[k],ts:now}}})}
+  return api('/sync',{changes:changes},S.token).then(function(res){
+    if(res.status===401){s('dd_sync',null);lastErr='Signed out. Sign in again to keep syncing.';return false}
+    if(!res.ok){lastErr=(res.j&&res.j.error)||'Could not reach the sync server.';return false}
+    var srv=res.j.data||{},applied=0;
+    Object.keys(srv).forEach(function(k){
+      var sv=srv[k],lt=meta[k]||0;
+      if(!(k in local)||(first&&sv.v!==local[k])||(sv.ts>lt&&sv.v!==local[k])){applyKey(k,sv.v,first);applied++}
+      meta[k]=Math.max(lt,sv.ts);
+    });
+    var cur=collect();Object.keys(srv).forEach(function(k){if(k in cur&&(cur[k]===srv[k].v||!first))last[k]=cur[k]});
+    s('dd_sync_last',JSON.stringify(last));s('dd_sync_meta',JSON.stringify(meta));
+    lastOk=Date.now();lastErr='';s('dd_sync_time',String(lastOk));
+    var more=first&&Object.keys(cur).some(function(k){return !(k in srv)});
+    if(more)again=true;
+    if(applied&&!/account/i.test(location.pathname)&&!sessionStorage.getItem('dd_sync_rl')){try{sessionStorage.setItem('dd_sync_rl','1')}catch(e){}location.reload()}
+    try{window.dispatchEvent(new Event('bwssync'))}catch(e){}
+    return true;
+  }).catch(function(){lastErr='Could not reach the sync server.';return false}).then(function(ok){busy=false;if(again){again=false;setTimeout(run,300)}return ok});
+}
+window.BWSSync={
+  configured:configured,
+  session:sess,
+  status:function(){return {configured:configured,email:(sess()||{}).email||'',last:lastOk||parseInt(g('dd_sync_time')||'0',10)||0,err:lastErr}},
+  start:function(email){return api('/auth/start',{email:email})},
+  verify:function(email,code){return api('/auth/verify',{email:email,code:code}).then(function(r){if(r.ok&&r.j.token){s('dd_sync',JSON.stringify({token:r.j.token,email:r.j.email}));s('dd_sync_last',null);s('dd_sync_meta',null);return run().then(function(){return r})}return r})},
+  signOut:function(){var S=sess();s('dd_sync',null);s('dd_sync_last',null);s('dd_sync_meta',null);s('dd_sync_time',null);if(S&&configured)api('/auth/logout',{},S.token).catch(function(){});try{window.dispatchEvent(new Event('bwssync'))}catch(e){}},
+  now:run
+};
+if(configured&&sess()){
+  setTimeout(run,700);
+  setInterval(function(){if(!document.hidden)run()},20000);
+  document.addEventListener('visibilitychange',function(){if(document.hidden)run();else run()});
+  window.addEventListener('pagehide',function(){run()});
+}
+})();
+</script>
+<!-- /BWS SYNC -->
 </body>
 </html>
