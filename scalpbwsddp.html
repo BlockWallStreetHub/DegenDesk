@@ -140,7 +140,7 @@ a.clk{font-size:11px;font-weight:700;color:var(--ta,#35f0ff);text-decoration:non
 <div id="app" class="hidden">
 <header>
   <h1>Scalp <b>Scanner</b> <span class="tag">PAID MEMBERS</span></h1>
-  <p class="sub">Looks for possible scalp setups on the <b>1-hour, 4-hour, daily and weekly</b> charts. Each reading uses volume, volatility (ATR), RSI, MACD and the 5 and 21 EMA, and scores long and short from 0 to 100. Only <b>closed candles</b> are used, so a setup never changes while you are looking at it. It also scans <b>Robinhood stock and ETF tokens</b>, which trade on-chain around the clock.</p>
+  <p class="sub">Looks for possible scalp setups on the <b>15-minute, 30-minute, 1-hour, 4-hour, daily and weekly</b> charts. Each reading uses volume, volatility (ATR), RSI, MACD and the 5 and 21 EMA, and scores long and short from 0 to 100. Only <b>closed candles</b> are used, so a setup never changes while you are looking at it. It also scans <b>Robinhood stock and ETF tokens</b>, which trade on-chain around the clock.</p>
 </header>
 
 <main>
@@ -151,7 +151,7 @@ a.clk{font-size:11px;font-weight:700;color:var(--ta,#35f0ff);text-decoration:non
         <select id="topN"><option value="25">25 tokens</option><option value="50">50 tokens</option><option value="100" selected>100 tokens</option></select>
       </label>
       <label class="f">Timeframe
-        <select id="fTf"><option value="all">All four</option><option value="1h">1 hour</option><option value="4h">4 hour</option><option value="1d">Daily</option><option value="1w">Weekly</option></select>
+        <select id="fTf"><option value="all">All six</option><option value="15m">15 min</option><option value="30m">30 min</option><option value="1h">1 hour</option><option value="4h">4 hour</option><option value="1d">Daily</option><option value="1w">Weekly</option></select>
       </label>
       <label class="f">Direction
         <select id="fSide"><option value="all">Long and short</option><option value="1">Long only</option><option value="-1">Short only</option></select>
@@ -190,7 +190,7 @@ a.clk{font-size:11px;font-weight:700;color:var(--ta,#35f0ff);text-decoration:non
     <h2 id="h-wl">My watchlist</h2>
     <p class="mut" style="margin:0">Tokens you watch are always scanned, even if they are outside the top list. Star any token in the results below, or add one above by ticker or contract address. Every watched token shows all four timeframes here, whatever its score.</p>
     <div class="tw" style="margin-top:12px"><table id="wtbl" style="min-width:560px">
-      <thead><tr><th class="l">Token</th><th>1h</th><th>4h</th><th>Daily</th><th>Weekly</th><th>Price</th><th><span class="sr">Remove</span></th></tr></thead>
+      <thead><tr><th class="l">Token</th><th>15m</th><th>30m</th><th>1h</th><th>4h</th><th>Daily</th><th>Weekly</th><th>Price</th><th><span class="sr">Remove</span></th></tr></thead>
       <tbody id="wrows"></tbody>
     </table></div>
   </section>
@@ -208,6 +208,24 @@ a.clk{font-size:11px;font-weight:700;color:var(--ta,#35f0ff);text-decoration:non
     <div class="note">Taken a trade? Press <b>+ I took it</b> on that row to save it to <a href="signalportfoliobwsddp.html">My Signal Portfolio</a>.</div>
     <div class="note">Click any row for the reasons, all four timeframes and how this same rule did on recent history. Prices are in USD.</div>
     <div class="warn"><b>Education, not advice.</b> A score is a checklist of indicator readings, not a prediction. Scalps are fast, fees and slippage are not included here, and many setups fail. Use size you can afford to lose, and test with small amounts first.</div>
+  </section>
+
+  <section class="card" aria-labelledby="h-ix">
+    <h2 id="h-ix">Index Pairs</h2>
+    <p class="mut" style="margin:0">Puts the strongest long signals in one basket and the strongest short signals in another, with equal dollars on each side. It uses the score you set above and crypto tokens from the scanner's main list. <b>Orders open only in the first 10 minutes after a 1-hour, 4-hour, daily or weekly candle closes.</b></p>
+    <div class="grid" style="margin-top:12px">
+      <label class="f">Timeframe
+        <select id="ixTf"><option value="1h">1 hour</option><option value="4h" selected>4 hour</option><option value="1d">Daily</option><option value="1w">Weekly</option></select>
+      </label>
+      <label class="f">Tokens on each side (up to)
+        <select id="ixN"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option></select>
+      </label>
+      <label class="f">Total position size in USD <input type="number" id="ixUsd" min="50" step="50" value="1000"></label>
+    </div>
+    <div id="ixOut" class="note" aria-live="polite">Press Scan now to build an index pair.</div>
+    <div class="acts hidden" id="ixActs"><button class="btn sm" type="button" id="ixCopy">Copy order text for Pear</button><span class="mut" id="ixMsg" role="status"></span></div>
+    <textarea id="ixText" class="hidden mono" rows="6" readonly aria-label="Order text for Pear" style="width:100%"></textarea>
+    <div class="warn"><b>Education, not advice.</b> The scanner scores each token on its own, and its history check does not test these baskets. Both sides can lose at the same time. Fees, funding and slippage are not included, prices move after the signal candle closes, and Pear may not list every token.</div>
   </section>
 
   <section class="card" aria-labelledby="h-al">
@@ -333,8 +351,8 @@ function atr(h,l,c,n){
 }
 
 var WARM=70;                                  /* candles needed before any reading is trusted */
-var MIN_ATR={'1h':0.35,'4h':0.8,'1d':1.8,'1w':4.5};    /* % of price below which a market is too quiet to scalp */
-var HORIZON={'1h':24,'4h':18,'1d':10,'1w':8};        /* candles a backtest trade is allowed to run */
+var MIN_ATR={'15m':0.18,'30m':0.25,'1h':0.35,'4h':0.8,'1d':1.8,'1w':4.5};    /* % of price below which a market is too quiet to scalp */
+var HORIZON={'15m':32,'30m':28,'1h':24,'4h':18,'1d':10,'1w':8};        /* candles a backtest trade is allowed to run */
 
 function indicators(cs){
   var c=cs.map(function(x){return x.c}),h=cs.map(function(x){return x.h}),l=cs.map(function(x){return x.l}),v=cs.map(function(x){return x.v||0});
@@ -470,8 +488,8 @@ var OWNER=G.tier==='owner';
 if(OWNER)$('mailBox').classList.remove('hidden');
 
 var C=window.ScalpCore;
-var TFS=['1h','4h','1d','1w'],TFMS={'1h':3600e3,'4h':14400e3,'1d':86400e3,'1w':7*86400e3},LIMIT={'1h':400,'4h':300,'1d':300,'1w':300};
-var BINT={'1h':'1h','4h':'4h','1d':'1d','1w':'1w'};
+var MAIN=['1h','4h','1d','1w'],TFS=['15m','30m'].concat(MAIN),TFMS={'15m':900e3,'30m':1800e3,'1h':3600e3,'4h':14400e3,'1d':86400e3,'1w':7*86400e3},LIMIT={'15m':400,'30m':400,'1h':400,'4h':300,'1d':300,'1w':300};
+var BINT={'15m':'15m','30m':'30m','1h':'1h','4h':'4h','1d':'1d','1w':'1w'};
 var WEB3_KEY='cbde23f6-f617-4b16-953f-7b0aab0e9f58';
 var STABLE={USDT:1,USDC:1,DAI:1,TUSD:1,FDUSD:1,USDE:1,USDS:1,PYUSD:1,USDD:1,GUSD:1,USDP:1,FRAX:1,LUSD:1,BUIDL:1,USD0:1,USDG:1,RLUSD:1,USDTB:1,SUSDE:1,SUSDS:1,USDY:1,USYC:1,EURC:1,EURS:1,XAUT:1,PAXG:1,USD1:1};
 var WRAPPED={WBTC:1,WETH:1,STETH:1,WSTETH:1,WEETH:1,CBBTC:1,CBETH:1,RETH:1,WBETH:1,WBNB:1,BTCB:1,LBTC:1,SOLVBTC:1,METH:1,EZETH:1,RSETH:1,JITOSOL:1,MSOL:1,BNSOL:1,WTRX:1,WAVAX:1,USDT0:1};
@@ -497,8 +515,8 @@ function binance(sym,tf){
   });
 }
 function cryptocompare(sym,tf){
-  var day=tf==='1d'||tf==='1w';
-  var u=day?'histoday?fsym='+sym+'&tsym=USD&limit='+(tf==='1w'?2000:LIMIT[tf]):'histohour?fsym='+sym+'&tsym=USD&limit='+(tf==='4h'?LIMIT[tf]*4:LIMIT[tf])+(tf==='4h'?'&aggregate=4':'');
+  var day=tf==='1d'||tf==='1w',min=tf==='15m'?15:tf==='30m'?30:0;
+  var u=min?'histominute?fsym='+sym+'&tsym=USD&limit='+LIMIT[tf]+'&aggregate='+min:day?'histoday?fsym='+sym+'&tsym=USD&limit='+(tf==='1w'?2000:LIMIT[tf]):'histohour?fsym='+sym+'&tsym=USD&limit='+(tf==='4h'?LIMIT[tf]*4:LIMIT[tf])+(tf==='4h'?'&aggregate=4':'');
   return getJ('https://min-api.cryptocompare.com/data/v2/'+u).then(function(j){
     var a=((j.Data&&j.Data.Data)||[]).filter(function(q){return q.close>0});
     a=a.map(function(q){return{t:q.time*1000,o:q.open,h:q.high,l:q.low,c:q.close,v:q.volumefrom||0}});
@@ -533,7 +551,8 @@ function gecko(q,net,tf){
   return gtPool(q,net).then(function(pool){
     var day=tf==='1d'||tf==='1w',pr;
     if(day){var key=pool.net+'|'+pool.addr+'|'+pool.side;pr=dayRun[key]||(dayRun[key]=geckoFetch(pool,['day',1],1000))}   /* daily and weekly share one daily download */
-    else pr=geckoFetch(pool,{'1h':['hour',1],'4h':['hour',4]}[tf],LIMIT[tf]);
+    else if(tf==='30m')pr=geckoFetch(pool,['minute',15],LIMIT[tf]*2).then(function(a){return bucket(a,TFMS['30m'])});   /* no 30-minute feed, so join 15-minute candles */
+    else pr=geckoFetch(pool,{'15m':['minute',15],'1h':['hour',1],'4h':['hour',4]}[tf],LIMIT[tf]);
     return pr.then(function(a){
       if(tf==='1w')a=bucketWeeks(a);
       if(tf==='1d')a=a.slice(-LIMIT[tf]);
@@ -620,6 +639,7 @@ function bucketWeeks(cs){          /* join daily bars into Monday to Sunday (UTC
 var rhRun={},MAXAGE={'1h':6*3600e3,'4h':24*3600e3,'1d':3*864e5,'1w':21*864e5};
 function stockCandles(tok,tf){
   var s=stkSym(tok.sym);tok.src='dex';
+  if(tf==='15m'||tf==='30m')return Promise.reject(new Error('stock tokens start at 1 hour'));
   return stkPool(s).then(function(pl){
     var dly=tf==='1d'||tf==='1w',key=s+(dly?'|d':'|h'),pr=rhRun[key];            /* the 1h and 4h readings share one hourly download, daily and weekly share one daily download */
     if(!pr){pr=rhRun[key]=rhFetch(pl,dly?'day':'hour')}
@@ -650,7 +670,7 @@ function universe(){
 }
 
 /* ---------- scan ---------- */
-var ROWS=[],TOK={},scanning=false,timer=null,lastScan=0;
+var ROWS=[],TOK={},scanning=false,timer=null,lastScan=0,scanAt=0;
 function pool(tasks,conc,onTick){
   var i=0,done=0;
   return new Promise(function(res){
@@ -664,7 +684,7 @@ function pool(tasks,conc,onTick){
   });
 }
 function scan(){
-  if(scanning)return Promise.resolve();scanning=true;$('scan').disabled=true;$('scan').innerHTML='<span class="spin"></span>Scanning';
+  if(scanning)return Promise.resolve();scanning=true;scanAt=Date.now();$('scan').disabled=true;$('scan').innerHTML='<span class="spin"></span>Scanning';
   say('Loading the token list...');
   return universe().then(function(list){
     var toks=list.map(function(x){return{key:x.sym,sym:x.sym,label:x.sym}});
@@ -699,7 +719,7 @@ function buildRows(toks){
     TFS.forEach(function(tf){var ind=t.data[tf];if(ind)ev[tf]=C.evaluate(ind,tf,ind.cs.length-1)});
     TFS.forEach(function(tf){
       var e=ev[tf];if(!e)return;
-      var agree=TFS.filter(function(x){return ev[x]&&ev[x].side===e.side&&ev[x].score>=50&&!ev[x].quiet}).length;
+      var agree=MAIN.filter(function(x){return ev[x]&&ev[x].side===e.side&&ev[x].score>=50&&!ev[x].quiet}).length;
       var L=C.levels(t.data[tf],e.i,e.side);
       ROWS.push({tok:t,tf:tf,e:e,L:L,agree:agree,ev:ev});
     });
@@ -711,8 +731,42 @@ function filtered(){
 }
 var sortK='score',sortD=-1;
 var VAL={sym:function(r){return r.tok.label},tf:function(r){return TFS.indexOf(r.tf)},side:function(r){return r.e.side},score:function(r){return r.e.score},entry:function(r){return r.L.entry},stop:function(r){return r.L.stop},t1:function(r){return r.L.t1},t2:function(r){return r.L.t2},rsi:function(r){return r.e.read.rsi},hist:function(r){return r.e.read.hist/r.L.entry},rv:function(r){return r.e.read.relVol},atr:function(r){return r.e.read.atrPct},al:function(r){return r.agree}};
+/* ---------- index pairs ---------- */
+var ixPlan='',ixUntil=0,ixWas=false,IXMS=600000;
+function ixRender(){
+  var out=$('ixOut'),acts=$('ixActs'),txt=$('ixText');
+  ixPlan='';ixUntil=0;ixWas=false;acts.classList.add('hidden');txt.classList.add('hidden');$('ixMsg').textContent='';
+  if(!ROWS.length){out.textContent='Press Scan now to build an index pair.';return}
+  var tf=$('ixTf').value,n=+$('ixN').value,usd=+$('ixUsd').value,min=+S.minScore;
+  function side(d){return ROWS.filter(function(r){return r.tf===tf&&Date.now()-(r.e.t+TFMS[tf])<TFMS[tf]&&r.e.side===d&&!r.e.quiet&&r.e.score>=min&&!r.tok.stock&&!r.tok.addr}).sort(function(a,b){return b.e.score-a.e.score||b.agree-a.agree||b.e.read.relVol-a.e.read.relVol})}
+  var lo=side(1),sh=side(-1),k=Math.min(n,lo.length,sh.length);
+  if(k<2){out.textContent='Not enough signals for an index on this timeframe: '+lo.length+' long and '+sh.length+' short at a score of '+min+' or higher. At least 2 of each are needed. Try another timeframe, or wait for the next closed candle.';return}
+  if(!(usd>0)){out.textContent='Enter a position size above zero.';return}
+  var legs=lo.slice(0,k).concat(sh.slice(0,k)),w=Math.floor(10000/(2*k))/10000;
+  var stop=legs.reduce(function(t,r){return t+r.L.riskPct},0)/legs.length,tp1=stop*1.5,tp2=stop*2.5,each=usd/(2*k);
+  var at=Math.max.apply(null,legs.map(function(r){return r.e.t+TFMS[tf]})),closed=new Date(at).toLocaleString();
+  ixUntil=at+IXMS;var open=Date.now()<ixUntil;ixWas=open;
+  var status=open?'<p><b>WINDOW OPEN</b> until '+esc(new Date(ixUntil).toLocaleTimeString())+'.</p>':'<p><b>WINDOW CLOSED.</b> Preview only. The next window opens at '+esc(new Date(at+TFMS[tf]).toLocaleString())+'.</p>';
+  function money(p){return '$'+(usd*p/100).toFixed(2)}
+  out.innerHTML=status+'<div class="tw"><table style="min-width:480px"><thead><tr><th class="l">Token</th><th>Side</th><th>Score</th><th>Dollars</th><th>Signal price</th></tr></thead><tbody>'
+    +legs.map(function(r){return '<tr><td class="l"><b>'+esc(r.tok.label)+'</b></td><td>'+(r.e.side>0?'LONG':'SHORT')+'</td><td>'+r.e.score+'</td><td class="mono">$'+each.toFixed(2)+'</td><td class="mono">'+fmt(r.L.entry)+'</td></tr>'}).join('')
+    +'</tbody></table></div><p><b>One stop and target for the whole index.</b> Stop: '+stop.toFixed(2)+'% loss ('+money(stop)+'). Target 1: '+tp1.toFixed(2)+'% gain ('+money(tp1)+'). Target 2: '+tp2.toFixed(2)+'% gain ('+money(tp2)+'). Percentages are of the total position size.</p><p class="mut">Signal candle closed: '+esc(closed)+'</p>';
+  var used=0;
+  var lines=legs.map(function(r,i){var x=i===legs.length-1?+(1-used).toFixed(4):w;used+=x;return (r.e.side>0?'BUY ':'SELL ')+r.tok.sym+', weight '+x});
+  if(!open)return;
+  ixPlan='Plan a Pear basket open and show it to me. Do not execute until I approve. Only place it before '+new Date(ixUntil).toLocaleString()+'; after that, cancel.\nTotal size: $'+usd+'\nTimeframe of signals: '+tf+' (candle closed '+closed+')\nLegs:\n'+lines.join('\n')+'\nStop loss: upnl_bps -'+Math.round(stop*100)+'\nTake profit: upnl_bps '+Math.round(tp1*100)+'\nCheck that every token is listed and tell me the fees and leverage before anything is placed.';
+  acts.classList.remove('hidden');
+}
+['ixTf','ixN','ixUsd'].forEach(function(id){$(id).addEventListener('change',ixRender)});
+setInterval(function(){if(ixWas&&Date.now()>=ixUntil)ixRender()},5000);
+$('ixCopy').onclick=function(){
+  if(!ixPlan||Date.now()>=ixUntil){ixRender();return}
+  function show(){var t=$('ixText');t.value=ixPlan;t.classList.remove('hidden');t.select();$('ixMsg').textContent='Select the text below and copy it.'}
+  if(navigator.clipboard)navigator.clipboard.writeText(ixPlan).then(function(){$('ixMsg').textContent='Copied. Paste it to Claude with Pear connected.'},show);else show();
+};
 function render(){
   renderWatch();
+  ixRender();
   var rs=filtered().sort(function(a,b){var x=VAL[sortK](a),y=VAL[sortK](b);if(typeof x==='string')return sortD*x.localeCompare(y);return sortD*(x-y)||b.e.score-a.e.score});
   var tb=$('rows');
   if(!ROWS.length){tb.innerHTML='<tr><td colspan="13" class="empty">Press Scan now to look for setups.</td></tr>';return}
@@ -813,7 +867,7 @@ function openRow(r){
   h+='<div class="kv"><div><small>Entry</small><b class="mono">'+fmt(L.entry)+'</b></div><div><small>Stop</small><b class="mono">'+fmt(L.stop)+'</b></div><div><small>Target 1 (1.5R)</small><b class="mono">'+fmt(L.t1)+'</b></div><div><small>Target 2 (2.5R)</small><b class="mono">'+fmt(L.t2)+'</b></div><div><small>Risk to stop</small><b>'+L.riskPct.toFixed(2)+'%</b></div></div>';
   h+='<b>Why it scores this way</b><ul>'+e.reasons.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>';
   var P=e.parts;h+='<div class="note">Trend '+P.trend+'/30 &middot; MACD '+P.mom+'/25 &middot; RSI '+P.rsi+'/15 &middot; Volume '+P.vol+'/20 &middot; Volatility '+P.volat+'/10</div>';
-  h+='<b style="display:block;margin-top:14px">All four timeframes</b><div class="tfgrid">'+TFS.map(function(tf){
+  h+='<b style="display:block;margin-top:14px">All timeframes</b><div class="tfgrid">'+TFS.map(function(tf){
     var x=r.ev[tf];if(!x)return '<div><b>'+tf+'</b><br><span class="mut">No data</span></div>';
     return '<div><b>'+tf+'</b> <span class="sd '+(x.side>0?'L':'S')+'">'+(x.side>0?'LONG':'SHORT')+'</span> '+x.score+(x.quiet?' (quiet)':'')+'<br>RSI '+x.read.rsi.toFixed(0)+' &middot; Vol '+x.read.relVol.toFixed(1)+'x &middot; ATR '+x.read.atrPct.toFixed(2)+'%<br>5 EMA '+(x.read.ema5>x.read.ema21?'above':'below')+' 21 EMA</div>';
   }).join('')+'</div>';
@@ -832,18 +886,19 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeM()});
 /* ---------- alerts ---------- */
 function toks(){return($('alertTok').value||'').toUpperCase().split(/[\s,;]+/).filter(Boolean)}
 function alerts(){
-  var seenNew=S.seen===null,wkNew=!S.wk,seen=new Set(S.seen||[]),fresh=[],want=toks(),min=+S.alertMin;
+  var seenNew=S.seen===null,wkNew=!S.wk,shortNew=!S.st,seen=new Set(S.seen||[]),fresh=[],want=toks(),min=+S.alertMin;
   ROWS.forEach(function(r){
     if(r.e.quiet||r.e.score<min)return;
     var key=r.tok.key+'|'+r.tf+'|'+r.e.side+'|'+r.e.t;
     if(seen.has(key))return;
     seen.add(key);
     if(wkNew&&r.tf==='1w')return;      /* the first scan with Weekly only records the weekly setups already there, so you are not flooded */
+    if(shortNew&&(r.tf==='15m'||r.tf==='30m'))return;
     if(S.alertWatch&&!watched(r.tok.key))return;
     if(want.length&&want.indexOf(String(r.tok.sym||r.tok.label).toUpperCase())<0&&want.indexOf(String(r.tok.label).toUpperCase())<0)return;
     fresh.push(r);
   });
-  S.seen=Array.from(seen).slice(-800);S.wk=1;
+  S.seen=Array.from(seen).slice(-2000);S.wk=1;S.st=1;
   if(seenNew){save();return}      /* first ever scan only records what is already there, so you are not flooded */
   fresh.sort(function(a,b){return b.e.score-a.e.score});
   if(fresh.length){
@@ -851,7 +906,8 @@ function alerts(){
       S.log.unshift({t:Date.now(),k:r.tok.label,tf:r.tf,side:r.e.side,score:r.e.score,entry:r.L.entry,stop:r.L.stop,t1:r.L.t1,sig:sigFromRow(r)});
     });
     S.log=S.log.slice(0,60);
-    if(OWNER&&S.mailOn)mail(fresh);
+    var big=fresh.filter(function(r){return r.tf!=='15m'&&r.tf!=='30m'});   /* short timeframes stay on screen so they do not use up the daily email cap */
+    if(OWNER&&S.mailOn&&big.length)mail(big);
   }
   save();drawLog();
 }
@@ -882,7 +938,7 @@ function toggleWatch(key){
 function rowFor(key,tf){for(var i=0;i<ROWS.length;i++)if(ROWS[i].tok.key===key&&ROWS[i].tf===tf)return ROWS[i];return null}
 function renderWatch(){
   var b=$('wrows');
-  if(!S.added.length){b.innerHTML='<tr><td colspan="7" class="empty">Nothing on your watchlist yet. Add a ticker above or click a star in the results.</td></tr>';return}
+  if(!S.added.length){b.innerHTML='<tr><td colspan="9" class="empty">Nothing on your watchlist yet. Add a ticker above or click a star in the results.</td></tr>';return}
   b.innerHTML=S.added.map(function(a){
     var t=TOK[a.key],cells=TFS.map(function(tf){
       var r=rowFor(a.key,tf);
@@ -928,7 +984,8 @@ $('practice').onchange=function(){S.practice=$('practice').checked;save();if(!S.
 $('auto').onchange=function(){S.auto=$('auto').checked;save();arm()};
 $('alog').addEventListener('click',function(e){var b=e.target.closest('button[data-log]');if(b)openTake(sigFromLog(S.log[+b.dataset.log]))});
 $('clearLog').onclick=function(){S.log=[];save();drawLog()};
-function arm(){clearInterval(timer);if(S.auto)timer=setInterval(function(){if(!document.hidden&&!scanning&&Date.now()-lastScan>270000)scan()},60000)}
+function slot(t){return Math.floor((t-10000)/900e3)}
+function arm(){clearInterval(timer);if(S.auto)timer=setInterval(function(){if(!document.hidden&&!scanning&&(Date.now()-lastScan>270000||slot(Date.now())>slot(scanAt)))scan()},10000)}
 $('scan').onclick=function(){scan()};
 paintV();drawAdded();drawLog();arm();
 })();
